@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
 import { WheelPicker } from "./WheelPicker";
+
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) =>
+  i.toString().padStart(2, "0")
+);
+const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, i) =>
+  i.toString().padStart(2, "0")
+);
 
 interface TimeSelectorProps {
   id: string;
@@ -85,24 +91,6 @@ export function TimeSelector({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const generateHourOptions = () => {
-    const options = [];
-    for (let i = 0; i < 24; i++) {
-      const hourString = i.toString().padStart(2, "0");
-      options.push(hourString);
-    }
-    return options;
-  };
-
-  const generateMinuteOptions = () => {
-    const options = [];
-    for (let i = 0; i < 60; i++) {
-      const minuteString = i.toString().padStart(2, "0");
-      options.push(minuteString);
-    }
-    return options;
-  };
-
   const clampAndPad = (val: string, max: number) => {
     const numeric = val.replace(/\D/g, "").slice(0, 2);
     const clampedNumber =
@@ -135,44 +123,34 @@ export function TimeSelector({
     }
   };
 
-  const optionList = (items: string[], type: "hour" | "minute") => (
-    <LazyMotion features={domAnimation}>
-      <AnimatePresence>
-        {openMenu === type && (
-          <m.div
-            key={`${type}-menu`}
-            initial={{ opacity: 0, scale: 0.98, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: -4 }}
-            transition={{ duration: 0.12 }}
-            // 主题给卡片加了玻璃效果，bg-popover 在这里会透出底下的工作日按钮，
-            // 滚轮读数会糊成一片，所以这层必须自己是不透明的。
-            className={`absolute z-30 w-full overflow-hidden rounded-lg border border-input bg-white p-1 text-popover-foreground shadow-lg dark:bg-gray-800 ${opensAbove ? "bottom-full mb-1" : "mt-1"}`}
-          >
-            <WheelPicker
-              items={items}
-              value={type === "hour" ? hourInput : minuteInput}
-              ariaLabel={type === "hour" ? hourLabel : minuteLabel}
-              visibleRows={compact ? 5 : 7}
-              onChange={(item) =>
-                commitTime(
-                  type === "hour" ? item : hourInput,
-                  type === "minute" ? item : minuteInput,
-                )
-              }
-              onSelect={(item) => {
-                commitTime(
-                  type === "hour" ? item : hourInput,
-                  type === "minute" ? item : minuteInput,
-                );
-                setOpenMenu(null);
-              }}
-            />
-          </m.div>
-        )}
-      </AnimatePresence>
-    </LazyMotion>
-  );
+  const optionList = (items: string[], type: "hour" | "minute") =>
+    openMenu === type ? (
+      <div
+        // 主题给卡片加了玻璃效果，bg-popover 在这里会透出底下的工作日按钮，
+        // 滚轮读数会糊成一片，所以这层必须自己是不透明的。
+        className={`absolute z-30 w-full overflow-hidden rounded-lg border border-input bg-white p-1 text-popover-foreground shadow-lg animate-in fade-in-0 zoom-in-95 duration-150 dark:bg-gray-800 ${opensAbove ? "bottom-full mb-1" : "mt-1"}`}
+      >
+        <WheelPicker
+          items={items}
+          value={type === "hour" ? hourInput : minuteInput}
+          ariaLabel={type === "hour" ? hourLabel : minuteLabel}
+          visibleRows={compact ? 5 : 7}
+          onChange={(item) =>
+            commitTime(
+              type === "hour" ? item : hourInput,
+              type === "minute" ? item : minuteInput,
+            )
+          }
+          onSelect={(item) => {
+            commitTime(
+              type === "hour" ? item : hourInput,
+              type === "minute" ? item : minuteInput,
+            );
+            setOpenMenu(null);
+          }}
+        />
+      </div>
+    ) : null;
 
   return (
     <div
@@ -229,7 +207,7 @@ export function TimeSelector({
             >
               <ChevronDown className="h-4 w-4" />
             </button>
-            {optionList(generateHourOptions(), "hour")}
+            {optionList(HOUR_OPTIONS, "hour")}
           </div>
         </div>
         <div className="w-1/2">
@@ -264,7 +242,7 @@ export function TimeSelector({
             >
               <ChevronDown className="h-4 w-4" />
             </button>
-            {optionList(generateMinuteOptions(), "minute")}
+            {optionList(MINUTE_OPTIONS, "minute")}
           </div>
         </div>
       </div>
