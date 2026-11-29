@@ -9,6 +9,16 @@ export const trackedEvents = [
   "share_land",
   /** 分享落地后点了「换成我的时间」——分享转化的关键信号。 */
   "share_convert",
+  /** 分享落地页选了一个下班时间、出现比较。 */
+  "share_compare",
+  /** 比较区按了「回传给他」或「再回一句」。 */
+  "share_reply",
+  /** 从回传链接进入（from=reply）。 */
+  "share_reply_land",
+  /** 从请假方案链接进入（from=share-plan）。 */
+  "share_plan_land",
+  /** 分享落地页的任一下载按钮被点击。 */
+  "share_app_open",
   /** 打开分享面板。 */
   "share_open",
   /** 从预设页的 CTA 进入并开始倒计时。 */

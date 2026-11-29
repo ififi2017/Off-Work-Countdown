@@ -64,6 +64,11 @@ if (target === "web") {
   if (existsSync("out/showcase")) {
     fail("Web-only App showcase images leaked into the desktop export: out/showcase");
   }
+  // The share landing's store redirect (`/{lang}/get`) is Web-only.
+  const getLeaks = filesUnder("out").filter((path) => /(?:^|[\\/])get(?:\.html|[\\/])/.test(path));
+  if (getLeaks.length) {
+    fail(`Web store redirect leaked into Desktop export:\n${getLeaks.join("\n")}`);
+  }
   // Salary tools are Web-only even when draft previews are enabled.
   const salaryLeaks = filesUnder("out").filter((path) =>
     /(?:^|[\\/])(?:salary|tools)(?:[\\/.]|$)/.test(path)
@@ -76,6 +81,12 @@ if (target === "web") {
   );
   if (adLeaks.length) {
     fail(`AdSense leaked into Desktop export:\n${adLeaks.join("\n")}`);
+  }
+  const shareLeaks = filesUnder("out/_next/static").filter(
+    (path) => path.endsWith(".js") && /shareReplyAgain|--sl-on-fg/.test(readFileSync(path, "utf8"))
+  );
+  if (shareLeaks.length) {
+    fail(`Web share landing leaked into Desktop export:\n${shareLeaks.join("\n")}`);
   }
   console.log("Desktop export excludes Web handlers and AdSense and includes main/mini pages.");
 } else {

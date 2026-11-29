@@ -46,6 +46,10 @@ export const siteConfig = {
   // macOS 上由系统 App Store 注册的 URL scheme 直接打开商品页；浏览器链接仍为
   // 其他平台和未完成 hydration 时的安全回退。
   macAppStoreApp: "macappstore://itunes.apple.com/app/id6802803318",
+  // iPhone / iPad 与 Mac 是同一个 App Store 产品。Smart App Banner 与分享落地页的
+  // 下载按钮都用这个 ID。
+  appStoreId: "6802803318",
+  googlePlay: "https://play.google.com/store/apps/details?id=com.rainif.doneat",
   // Chrome 工具栏扩展（src-extension）。只在 Web 首页下载区做一条次要文字链接。
   chromeWebStore:
     "https://chromewebstore.google.com/detail/bepmkflijihfjodllcjogafffdcjabcf",

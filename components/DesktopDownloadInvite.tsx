@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { officialDownloadUrlFromWeb } from "@/lib/site-urls";
+import { parseShareLanding } from "@/lib/share";
 import { track } from "@/lib/track";
 
 const DISMISS_KEY = "desktop-download-invite-v1-dismissed";
@@ -29,7 +30,8 @@ export function DesktopDownloadInvite() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!desktopInviteWillShow()) return;
+    // Share landings carry their own download area; don't stack a second offer.
+    if (!desktopInviteWillShow() || parseShareLanding(window.location.search)) return;
 
     const timer = window.setTimeout(() => {
       setVisible(true);

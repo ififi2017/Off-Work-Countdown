@@ -96,6 +96,13 @@ const nextConfig = {
           resolve(__dirname, 'lib/ad-components-stub.ts')
         )
       );
+      // The share landing (from=share / reply / share-plan) is Web-only.
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /(?:^@\/|[\\/])components[\\/]ShareLanding(?:\.tsx)?$/,
+          resolve(__dirname, 'lib/share-landing-stub.ts')
+        )
+      );
     }
     if (isWeb) {
       // OffWorkCountdown renders DesktopStatsPage and ScheduleEditor only when

@@ -383,3 +383,24 @@ body.desktop-shell {
 @media (prefers-reduced-motion: reduce) {
   .studio-mark-cursor { animation: none; }
 }
+
+/* Share landing (from=share / reply / share-plan): the 4.0 cream, plum and
+   water palette on this one screen. Dark mode uses the app's dark palette. */
+.share-landing {
+  --sl-bg: #FFF1D8;
+  --sl-fg: #2B1935;
+  --sl-muted: #5C4A57;
+  --sl-water: #F97316;
+  --sl-line: rgba(43, 25, 53, 0.3);
+  --sl-on-fg: #FFF1D8;
+  /* Text that sits in the water stays plum in both modes for contrast. */
+  --sl-in-water: #2B1935;
+}
+.dark .share-landing {
+  --sl-bg: #160D1C;
+  --sl-fg: #FFF1D8;
+  --sl-muted: #C9B9CC;
+  --sl-water: #EA6A12;
+  --sl-line: rgba(255, 241, 216, 0.28);
+  --sl-on-fg: #160D1C;
+}

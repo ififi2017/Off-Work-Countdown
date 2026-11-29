@@ -126,7 +126,8 @@ import {
   withoutOvertime,
 } from "./overtime-sheet-plan";
 import { useTranslation } from "react-i18next";
-import { decodeShift } from "@/lib/share";
+import { decodeShift, parseShareLanding, type ShareLanding as ShareLandingState } from "@/lib/share";
+import { ShareLanding } from "@/components/ShareLanding";
 import { readStoredTheme } from "@/lib/theme";
 import { track } from "@/lib/track";
 import { siteConfig } from "@/config/site";
@@ -641,6 +642,8 @@ export function OffWorkCountdown({
   // 通过分享链接进入：班次来自 URL，而不是本人的设置。这种状态下不写
   // localStorage，否则会把对方的班次覆盖掉访问者自己保存的时间。
   const [isSharedView, setIsSharedView] = useState(false);
+  // Web 分享落地（from=share / reply / share-plan）换成 4.0 的落地页。
+  const [shareLanding, setShareLanding] = useState<ShareLandingState | null>(null);
 
   // 本地设置是否已读入 state。持久化必须等它为真才能开始，否则挂载后的第一次
   // 提交里，持久化 effect 读到的还是初始默认值（同一次提交中读取 effect 的
@@ -1072,6 +1075,12 @@ export function OffWorkCountdown({
     if (!isMounted) return;
 
     const params = new URLSearchParams(window.location.search);
+    const landing = IS_WEB_BUILD ? parseShareLanding(window.location.search) : null;
+    // 请假方案的链接不带任何时间：只是落地页，倒数照常是访问者自己的。
+    if (landing?.source === "share-plan") {
+      setShareLanding(landing);
+      track("share_plan_land");
+    }
     const shift = decodeShift(params.get("s"));
     webOvertimeUrlShiftRef.current = shift;
     const savedOvertime = IS_WEB_BUILD
@@ -1112,16 +1121,20 @@ export function OffWorkCountdown({
       ...timeline,
     });
     setShowCountdown(true);
-    // 只有明确标记来自分享时才提示，直接手输 ?s= 的不打扰。
-    const fromShare = params.get("from") === "share";
+    // 只有明确标记来自分享（或回传）时才提示，直接手输 ?s= 的不打扰。
+    // 回传链接的 s 是回传的人；落地页里两格比较由 ShareLanding 自己算。
+    const fromShare = landing !== null && landing.source !== "share-plan";
     setIsSharedView(fromShare);
+    if (landing && landing.source !== "share-plan") setShareLanding(landing);
     // 分享落地、预设页 CTA 与工时计算器都带 ?s=，靠 from 区分，三者的转化路径不同。
     track(
-      fromShare
-        ? "share_land"
-        : params.get("from") === "calculator"
-          ? "calculator_start"
-          : "preset_start"
+      landing?.source === "reply"
+        ? "share_reply_land"
+        : fromShare
+          ? "share_land"
+          : params.get("from") === "calculator"
+            ? "calculator_start"
+            : "preset_start"
     );
   }, [isMounted]);
 
@@ -2531,6 +2544,7 @@ export function OffWorkCountdown({
   const exitSharedView = () => {
     webOvertimeUrlShiftRef.current = null;
     setIsSharedView(false);
+    setShareLanding(null);
     setStartTime(getLocalStorageItem("startTime", "09:00"));
     setEndTime(getLocalStorageItem("endTime", "18:00"));
     if (typeof window !== "undefined") {
@@ -2770,6 +2784,10 @@ export function OffWorkCountdown({
     start: new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(getShiftStartAtMs(activeShift))),
     end: new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(activeShift.plannedEndAtMs)),
   } : { start: startTime, end: endTime };
+
+  if (IS_WEB_BUILD && shareLanding) {
+    return <ShareLanding landing={shareLanding} lang={lang} onUseOwnHours={handleUseOwnHours} />;
+  }
 
   return (
     <div

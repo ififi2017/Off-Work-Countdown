@@ -27,6 +27,8 @@ const loadSeo = (locale: string): Record<string, string> =>
 const SAME_AS_ENGLISH_ON_PURPOSE: Record<string, "*" | readonly string[]> = {
   // 品牌、产品名与平台名
   getAppPlatforms: "*",
+  shareDownloadIphone: "*",
+  shareDownloadAndroid: "*",
   // Widget suite (plan 023): "Focus" as the iOS app already says it, and the
   // "min" abbreviation these languages share with English.
   widgetSuiteFocusName: ["fr", "it"],
@@ -52,12 +54,16 @@ const SAME_AS_ENGLISH_ON_PURPOSE: Record<string, "*" | readonly string[]> = {
   faq: ["de", "fr"],
   // 纯排版模板：只有分隔符和占位符
   recordsAllocationTap: "*",
+  shareTileShift: "*",
   timeLeft: ["de", "es", "fr", "it", "pt"],
   minutesShort: ["es", "fr", "it", "pt"],
   minutesUnit: ["es", "fr", "it", "pt"],
+  shareDurationMinutes: ["es", "fr", "it", "pt"],
   // 目标语言里通用的英文借词
   recordsFocus: ["fr", "it"],
   timerTab: ["de", "id", "it"],
+  shareStartLine: ["de"],
+  shareDownloadDesktop: ["de", "id", "it", "pt"],
   version: ["de", "fr"],
   auto: ["de"],
   inTime: ["de"],
