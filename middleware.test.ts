@@ -83,22 +83,38 @@ describe("shared link previews", () => {
   });
 });
 
-describe("share path alias", () => {
-  it("sends /share to the browser language root and keeps every parameter", () => {
-    const response = middleware(
-      new NextRequest("https://off.rainif.com/share?s=0900-1830&vs=0900-1800&from=reply&utm_source=share", {
-        headers: { "accept-language": "ja,en;q=0.8" },
-      })
-    );
-    expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe(
-      "https://off.rainif.com/ja?s=0900-1830&vs=0900-1800&from=reply&utm_source=share"
-    );
+describe("share path", () => {
+  it("sends /share to the browser language's share page and keeps every parameter", () => {
+    for (const path of ["/share"]) {
+      const response = middleware(
+        new NextRequest(`https://off.rainif.com${path}?s=0900-1830&vs=0900-1800&from=reply&utm_source=share`, {
+          headers: { "accept-language": "ja,en;q=0.8" },
+        })
+      );
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(
+        "https://off.rainif.com/ja/share?s=0900-1830&vs=0900-1800&from=reply&utm_source=share"
+      );
+    }
   });
 
-  it("serves the site association file without a redirect", () => {
-    const response = middleware(new NextRequest("https://off.rainif.com/.well-known/apple-app-site-association"));
-    expect(response.headers.get("location")).toBeNull();
-    expect(response.headers.get("x-middleware-next")).toBe("1");
+  it("keeps root ?s= links on the language root", () => {
+    const response = middleware(
+      new NextRequest("https://off.rainif.com/?s=0900-1800&from=share", { headers: { "accept-language": "ko" } })
+    );
+    expect(response.headers.get("location")).toBe("https://off.rainif.com/ko?s=0900-1800&from=share");
+  });
+});
+
+describe("site association file", () => {
+  it("is served as-is: no locale redirect for /.well-known/", () => {
+    for (const path of ["/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]) {
+      const response = middleware(new NextRequest(`https://off.rainif.com${path}`, {
+        headers: { "accept-language": "zh-CN" },
+      }));
+      expect(response.status).not.toBe(307);
+      expect(response.headers.get("location")).toBeNull();
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+    }
   });
 });

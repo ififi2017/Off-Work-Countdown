@@ -2548,7 +2548,8 @@ export function OffWorkCountdown({
     setStartTime(getLocalStorageItem("startTime", "09:00"));
     setEndTime(getLocalStorageItem("endTime", "18:00"));
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", window.location.pathname);
+      // Leaving /{lang}/share returns to the plain /{lang} page.
+      window.history.replaceState(null, "", window.location.pathname.replace(/\/share\/?$/, "") || "/");
     }
   };
 

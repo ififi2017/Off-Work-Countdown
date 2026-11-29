@@ -66,7 +66,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/og/") ||
-    // Apple fetches the site association file directly: no locale redirect.
+    // Apple fetches /.well-known/apple-app-site-association directly and
+    // treats a redirect as "no association": never add a locale here.
     pathname.startsWith("/.well-known/") ||
     pathname.startsWith("/static") ||
     pathname === "/favicon.ico" ||
@@ -109,9 +110,9 @@ export function middleware(request: NextRequest) {
   // 查询串一起替换掉。分享链接指向根路径并带着 ?s= 与 utm_*，走旧写法会在这次
   // 重定向中被整串丢弃——分享归因此前一直没生效，正是这个原因。
   const newUrl = request.nextUrl.clone();
-  // `/share?s=…` is an alias of the root share link: it lands on the
-  // visitor's language root with every parameter kept.
-  newUrl.pathname = pathname === "/share" || pathname === "/share/" ? `/${locale}` : `/${locale}${pathname}`;
+  // `/share?s=…` gets the same prefixing and lands on the visitor's language
+  // share page (app/[lang]/share) with every parameter kept.
+  newUrl.pathname = `/${locale}${pathname}`;
 
   // 跳到哪种语言取决于 Accept-Language 与已保存的语言 cookie。声明 Vary，
   // 让缓存与爬虫都知道同一个 URL 会按这两项给出不同的跳转目标；`/` 也因此

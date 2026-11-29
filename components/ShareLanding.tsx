@@ -123,8 +123,9 @@ function Water({ progress }: { progress: number }) {
   );
 }
 
+// 收到的这一边不显示百分比：链接里没有午休，算出来会和对方卡片上的数字不一样。
+// 水位照不扣午休的进度画，文字只写下班时间和还剩多久。
 function SmallTile({ label, tile, t }: { label: string; tile: Tile; t: TFunction }) {
-  const percent = Math.floor(tile.progress);
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className={`relative h-[10.5rem] overflow-hidden rounded-[1.25rem] border-[2.5px] border-[var(--sl-fg)] min-[900px]:h-[11.25rem]`}>
@@ -136,7 +137,7 @@ function SmallTile({ label, tile, t }: { label: string; tile: Tile; t: TFunction
         </span>
       </span>
       <span className="truncate text-[0.8125rem] font-semibold tabular-nums">
-        {t("shareTileOffAtPercent", { time: tile.shift.end, percent })}
+        {t("shareCardOffAt", { time: tile.shift.end })}
       </span>
     </span>
   );
@@ -402,7 +403,6 @@ export function ShareLanding({ landing, lang, onUseOwnHours }: ShareLandingProps
   }
 
   const theirTileLabel = t("shareTileShift", { who: t("shareTheyLabel"), start: theirs!.start, end: theirs!.end });
-  const theirPercent = Math.floor(theirTile!.progress);
 
   const results = comparison && (
     <>
@@ -492,7 +492,7 @@ export function ShareLanding({ landing, lang, onUseOwnHours }: ShareLandingProps
           aria-label={`${theirTileLabel}. ${
             theirsDone
               ? t("shareTileTheyAreOff", { time: theirs!.end })
-              : `${formatHms(theirTile!.remainingMs)} ${t("shareTileUntilOff", { percent: theirPercent })}`
+              : `${formatHms(theirTile!.remainingMs)} ${t("shareTileUntilOff")}`
           }`}
           className={`relative mt-2 h-[14.75rem] overflow-hidden rounded-[1.75rem] border-[2.5px] border-[var(--sl-fg)] min-[900px]:mt-2.5 min-[900px]:h-[18.75rem] min-[900px]:rounded-[1.875rem] ${
             theirsDone ? "bg-[var(--sl-water)] text-[var(--sl-in-water)]" : ""
@@ -513,7 +513,7 @@ export function ShareLanding({ landing, lang, onUseOwnHours }: ShareLandingProps
               ? t("shareTileTheyAreOff", { time: theirs!.end })
               : theirTile!.phase === "before"
                 ? t("shareTileBefore", { time: theirs!.start })
-                : t("shareTileUntilOff", { percent: theirPercent })}
+                : t("shareTileUntilOff")}
           </span>
         </div>
 

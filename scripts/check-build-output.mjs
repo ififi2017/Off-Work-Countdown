@@ -83,7 +83,7 @@ if (target === "web") {
     fail(`AdSense leaked into Desktop export:\n${adLeaks.join("\n")}`);
   }
   // Link previews (`/{lang}/shared`, `/og/share`) and the Smart App Banner are Web-only.
-  const previewLeaks = filesUnder("out").filter((path) => /(?:^|[\\/])(?:shared\.html|og[\\/])/.test(path));
+  const previewLeaks = filesUnder("out").filter((path) => /(?:^|[\\/])(?:shared\.html|share\.html|og[\\/])/.test(path));
   if (previewLeaks.length) {
     fail(`Web link previews leaked into Desktop export:\n${previewLeaks.join("\n")}`);
   }

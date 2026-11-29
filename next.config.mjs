@@ -136,6 +136,15 @@ const nextConfig = {
         devIndicators: false,
       }
     : {
+        // Apple reads the site association file only as application/json.
+        async headers() {
+          return [
+            {
+              source: '/.well-known/apple-app-site-association',
+              headers: [{ key: 'Content-Type', value: 'application/json' }],
+            },
+          ];
+        },
         async redirects() {
           const officialSiteUrl =
             process.env.NEXT_PUBLIC_OFFICIAL_SITE_URL ||

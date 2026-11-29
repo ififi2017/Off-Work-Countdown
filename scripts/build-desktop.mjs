@@ -66,7 +66,8 @@ if (result.status !== 0) process.exit(result.status ?? 1);
 // public/ 会整个进静态导出，于是下载页的演示视频（约 1.2MB）和网页版首屏以下
 // 的 App 展示图（约 2MB）也被打进 App 包，而客户端永远不会显示它们。构建产物里
 // 删掉，仓库和 Web 构建不受影响。
-for (const path of ["out/demo", "out/showcase"]) {
+// public/.well-known（App Clip 的 apple-app-site-association）只属于 Web 域名。
+for (const path of ["out/demo", "out/showcase", "out/.well-known"]) {
   rmSync(resolve(path), { recursive: true, force: true });
 }
 
