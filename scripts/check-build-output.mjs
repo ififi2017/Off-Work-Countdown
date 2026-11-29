@@ -82,6 +82,14 @@ if (target === "web") {
   if (adLeaks.length) {
     fail(`AdSense leaked into Desktop export:\n${adLeaks.join("\n")}`);
   }
+  // Link previews (`/{lang}/shared`, `/og/share`) and the Smart App Banner are Web-only.
+  const previewLeaks = filesUnder("out").filter((path) => /(?:^|[\\/])(?:shared\.html|og[\\/])/.test(path));
+  if (previewLeaks.length) {
+    fail(`Web link previews leaked into Desktop export:\n${previewLeaks.join("\n")}`);
+  }
+  if (readFileSync("out/en.html", "utf8").includes("apple-itunes-app")) {
+    fail("The Smart App Banner leaked into the Desktop export.");
+  }
   const shareLeaks = filesUnder("out/_next/static").filter(
     (path) => path.endsWith(".js") && /shareReplyAgain|--sl-on-fg/.test(readFileSync(path, "utf8"))
   );

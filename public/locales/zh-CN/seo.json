@@ -3,5 +3,7 @@
   "description": "浏览器里的下班倒计时。设好起止时刻（含跨夜），看剩余时间和进度。数据留在本机，不用注册。可选今日收入。班次功能请用 iOS App。",
   "keywords": "下班倒计时,下班时间,工作倒计时,网页倒计时,跨夜班,DoneAt,下班倒计时器,在线下班倒计时",
   "siteName": "DoneAt",
-  "imageAlt": "DoneAt"
+  "imageAlt": "DoneAt",
+  "shareOgTitle": "我 {{time}} 下班，你呢？",
+  "shareOgDescription": "打开看他的实时倒计时，再填你的时间比一比。"
 }

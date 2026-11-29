@@ -3,5 +3,7 @@
   "description": "Un compte à rebours d’horaires dans le navigateur. Indiquez le début et la fin — y compris la nuit — et suivez le temps restant. Données sur cet appareil, sans compte. Gains en option. La planification des postes est sur iOS.",
   "keywords": "compte à rebours travail,minuteur navigateur,fin de journée,nuit,DoneAt",
   "siteName": "DoneAt",
-  "imageAlt": "DoneAt"
+  "imageAlt": "DoneAt",
+  "shareOgTitle": "Je finis à {{time}}. Et toi ?",
+  "shareOgDescription": "Ouvre pour voir son compte à rebours en direct, puis ajoute ton heure pour comparer."
 }

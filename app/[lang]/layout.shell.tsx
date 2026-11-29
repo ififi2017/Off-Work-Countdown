@@ -90,6 +90,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
         'baidu-site-verification': 'codeva-SXZydSeYe0'
       }
     },
+    // Safari on iPhone / iPad shows the system Smart App Banner. Web only: the
+    // Desktop export is the app itself.
+    ...(IS_WEB_BUILD ? { itunes: { appId: siteConfig.appStoreId } } : {}),
   };
 }
 
