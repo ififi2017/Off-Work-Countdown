@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useRef } from "react";
 import confetti from "canvas-confetti";
+import { IS_WEB_BUILD } from "@/lib/build-target";
 
 interface ConfettiProps {
   /**
@@ -12,6 +13,7 @@ interface ConfettiProps {
 }
 
 export function Confetti({ trigger }: ConfettiProps) {
+  const canvas = useRef<HTMLCanvasElement>(null);
   const cannonRef = useRef<ReturnType<typeof confetti.create> | null>(null);
 
   const fireConfetti = useCallback(() => {
@@ -21,7 +23,7 @@ export function Confetti({ trigger }: ConfettiProps) {
     // 触发很少几次，明确走主线程更可靠，也不需要扩大 CSP 权限。
     const cannon =
       cannonRef.current ??
-      confetti.create(undefined, { resize: true, useWorker: false });
+      confetti.create(canvas.current ?? undefined, { resize: true, useWorker: false });
     cannonRef.current = cannon;
     const duration = 5 * 1000;
     const animationEnd = Date.now() + duration;
@@ -77,5 +79,7 @@ export function Confetti({ trigger }: ConfettiProps) {
     []
   );
 
-  return null;
+  return IS_WEB_BUILD ? (
+    <canvas ref={canvas} aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 h-full w-full" />
+  ) : null;
 }

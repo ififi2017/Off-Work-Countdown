@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { ADSENSE_SRC, isAdEligiblePath, shouldLoadAds } from "./ads";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  AD_RAIL_DISMISS_MS, ADSENSE_SLOTS, ADSENSE_SRC,
+  isAdEligiblePath, isAdRailDismissed, observeAdProximity, shouldLoadAds,
+} from "./ads";
+
+afterEach(() => vi.unstubAllGlobals());
 
 const base = {
   pathname: "/en/996",
@@ -32,6 +37,10 @@ describe("shouldLoadAds", () => {
     expect(shouldLoadAds({ ...base, hostname: "owc-git-x.vercel.app" })).toBe(false);
     expect(shouldLoadAds({ ...base, hostname: "localhost" })).toBe(false);
   });
+  it("does not load on shared shift URLs", () => {
+    expect(shouldLoadAds({ ...base, pathname: "/en", search: "?s=0900-1800&from=share" })).toBe(false);
+    expect(shouldLoadAds({ ...base, pathname: "/en", search: "?utm_source=share" })).toBe(true);
+  });
   it("loads on the timer in a browser tab but not in the installed app", () => {
     expect(shouldLoadAds({ ...base, pathname: "/en" })).toBe(true);
     expect(shouldLoadAds({ ...base, pathname: "/en", installedApp: true })).toBe(false);
@@ -41,5 +50,88 @@ describe("shouldLoadAds", () => {
 describe("ADSENSE_SRC", () => {
   it("targets the approved publisher", () => {
     expect(ADSENSE_SRC).toContain("client=ca-pub-9912554861143289");
+  });
+});
+
+describe("ad placements", () => {
+  it("maps every placement to a display unit and retains the existing below-fold unit", () => {
+    expect(Object.keys(ADSENSE_SLOTS)).toEqual(["homeRailLeft", "homeRailRight", "homeBelowFold", "toolsInline"]);
+    expect(Object.values(ADSENSE_SLOTS).every((slot) => /^\d{10}$/.test(slot))).toBe(true);
+    expect(ADSENSE_SLOTS.homeBelowFold).toBe("6578416327");
+  });
+});
+
+describe("rail dismissal", () => {
+  it("expires exactly 24 hours after dismissal", () => {
+    const closedAt = Date.UTC(2026, 10, 29);
+    const expiresAt = String(closedAt + AD_RAIL_DISMISS_MS);
+    expect(isAdRailDismissed(expiresAt, closedAt + 86_399_999)).toBe(true);
+    expect(isAdRailDismissed(expiresAt, closedAt + 86_400_000)).toBe(false);
+  });
+
+  it("ignores missing and invalid expiry values", () => {
+    for (const value of [null, "", "Infinity", "invalid"]) {
+      expect(isAdRailDismissed(value, Date.now())).toBe(false);
+    }
+  });
+});
+
+describe("inline ad proximity", () => {
+  it("waits until the marker intersects the 200px preload area, then disconnects", () => {
+    const marker = {} as Element;
+    const show = vi.fn();
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    let notify: (entries: Array<{ isIntersecting: boolean }>) => void = () => {};
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: typeof notify, options: IntersectionObserverInit) {
+        expect(options.rootMargin).toBe("200px 0px");
+        notify = callback;
+      }
+      observe = observe;
+      disconnect = disconnect;
+    });
+
+    const cleanup = observeAdProximity(marker, show);
+    expect(observe).toHaveBeenCalledWith(marker);
+    notify([{ isIntersecting: false }]);
+    expect(show).not.toHaveBeenCalled();
+    notify([{ isIntersecting: true }]);
+    expect(show).toHaveBeenCalledOnce();
+    expect(disconnect).toHaveBeenCalledOnce();
+    cleanup();
+  });
+
+  it("can require a downward scroll before observing the marker", () => {
+    let scroll = () => {};
+    const page = {
+      scrollY: 0,
+      addEventListener: vi.fn((_event: string, listener: () => void) => { scroll = listener; }),
+      removeEventListener: vi.fn(),
+    };
+    const observe = vi.fn();
+    vi.stubGlobal("window", page);
+    vi.stubGlobal("IntersectionObserver", class {
+      observe = observe;
+      disconnect = vi.fn();
+    });
+
+    const marker = {} as Element;
+    const cleanup = observeAdProximity(marker, vi.fn(), true);
+    expect(observe).not.toHaveBeenCalled();
+    scroll();
+    expect(observe).not.toHaveBeenCalled();
+    page.scrollY = 1;
+    scroll();
+    expect(observe).toHaveBeenCalledExactlyOnceWith(marker);
+    expect(page.removeEventListener).toHaveBeenCalledWith("scroll", scroll);
+    cleanup();
+  });
+
+  it("mounts immediately in browsers without IntersectionObserver", () => {
+    vi.stubGlobal("IntersectionObserver", undefined);
+    const show = vi.fn();
+    observeAdProximity({} as Element, show);
+    expect(show).toHaveBeenCalledOnce();
   });
 });

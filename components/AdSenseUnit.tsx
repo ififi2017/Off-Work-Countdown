@@ -4,7 +4,10 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { AD_CLOSED_EVENT, ADSENSE_CLIENT_ID, ADSENSE_INLINE_SLOT } from "@/lib/ads";
+import {
+  AD_CLOSED_EVENT, AD_RAIL_DISMISS_MS, ADSENSE_CLIENT_ID, ADSENSE_SLOTS,
+  isAdRailDismissed, observeAdProximity, type AdPlacement,
+} from "@/lib/ads";
 import { adsAllowedHere } from "@/components/AdSenseLoader";
 import {
   DESKTOP_INVITE_CLOSED,
@@ -31,61 +34,102 @@ type RailSize = { width: number; height: number };
  * - `inline` (default): responsive, no reserved height. Placements sit below
  *   the first screen or after the main content, so a late ad does not move
  *   what the reader is looking at and a blocked script leaves no gap.
- * - `rail`: a fixed 160×600 or 300×600 unit beside the first-screen card on
- *   wide screens. It scrolls with the page; it is not sticky, because AdSense
- *   forbids mirrored sticky units on both sides of the content. A close
- *   button above it removes it for the current page view.
+ * - `rail`: a 160×600 or 300×600 unit beside the first-screen card on
+ *   wide screens. Its close button dismisses this placement for 24 hours.
  */
 export function AdSenseUnit({
+  placement,
   className = "",
-  variant = "inline",
+  lazy = placement === "homeBelowFold",
   avoidDesktopInvite = false,
 }: {
+  placement: AdPlacement;
   className?: string;
-  variant?: "inline" | "rail";
+  lazy?: boolean;
   /** The bottom-right desktop invite would cover this rail: load after it closes. */
   avoidDesktopInvite?: boolean;
 }) {
   const pathname = usePathname();
+  const isRail = placement === "homeRailLeft" || placement === "homeRailRight";
+  const dismissalKey = `owc:ad-dismissed-until:${placement}`;
+  const slot = ADSENSE_SLOTS[placement];
   const [enabled, setEnabled] = useState(false);
   const [railSize, setRailSize] = useState<RailSize | null>(null);
   const [closed, setClosed] = useState(false);
   const { t } = useTranslation();
   const ins = useRef<HTMLModElement>(null);
+  const requested = useRef<HTMLModElement | null>(null);
+  const marker = useRef<HTMLDivElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const ready = enabled && (!lazy || nearViewport);
 
   useEffect(() => {
     if (!adsAllowedHere(pathname)) return setEnabled(false);
-    if (variant === "rail") {
-      // Size is chosen once at load: AdSense cannot resize a filled unit.
-      if (!window.matchMedia(AD_RAIL_MEDIA).matches) return setEnabled(false);
-      const wide = window.matchMedia(AD_RAIL_WIDE_MEDIA).matches;
-      setRailSize({ width: wide ? 300 : 160, height: 600 });
+    if (!isRail) {
+      setEnabled(true);
+      return;
     }
-    // Ads must never sit under page UI, and hiding a loaded ad is not allowed
-    // either, so a covered rail is requested only once the invite has closed.
+
+    try {
+      if (isAdRailDismissed(window.localStorage.getItem(dismissalKey), Date.now())) {
+        return setEnabled(false);
+      }
+    } catch {
+      // This visit can still dismiss the rail when storage is unavailable.
+    }
+    // Choose a size once. If it stops fitting, remove the unit without
+    // requesting a replacement on resize.
+    const canFit = window.matchMedia(AD_RAIL_MEDIA);
+    if (!canFit.matches) return setEnabled(false);
+    const wide = window.matchMedia(AD_RAIL_WIDE_MEDIA);
+    const width = wide.matches ? 300 : 160;
+    setRailSize({ width, height: 600 });
+    const fits = () => canFit.matches && (width === 160 || wide.matches);
+    const show = () => { if (fits()) setEnabled(true); };
+    const onResize = () => { if (!fits()) setEnabled(false); };
+
+    // The right rail waits until the desktop invite finishes leaving.
     if (avoidDesktopInvite && desktopInviteWillShow()) {
-      const show = () => setEnabled(true);
       window.addEventListener(DESKTOP_INVITE_CLOSED, show, { once: true });
-      return () => window.removeEventListener(DESKTOP_INVITE_CLOSED, show);
+    } else {
+      show();
     }
-    setEnabled(true);
-  }, [pathname, variant, avoidDesktopInvite]);
+    canFit.addEventListener("change", onResize);
+    wide.addEventListener("change", onResize);
+    return () => {
+      window.removeEventListener(DESKTOP_INVITE_CLOSED, show);
+      canFit.removeEventListener("change", onResize);
+      wide.removeEventListener("change", onResize);
+    };
+  }, [pathname, isRail, dismissalKey, avoidDesktopInvite]);
+
+  useEffect(() => {
+    if (!enabled || !lazy || nearViewport || !marker.current) return;
+    // The first home marker can sit within 200px on initial load.
+    return observeAdProximity(
+      marker.current,
+      () => setNearViewport(true),
+      placement === "homeBelowFold",
+    );
+  }, [enabled, lazy, nearViewport, placement]);
 
   useEffect(() => {
     const el = ins.current;
     // Push once per <ins>; React may run effects twice in development.
-    if (!enabled || !el || el.getAttribute("data-adsbygoogle-status")) return;
+    if (!el || requested.current === el || el.hasAttribute("data-adsbygoogle-status")) return;
+    requested.current = el;
     try {
       const w = window as Window & { adsbygoogle?: AdsQueue };
       (w.adsbygoogle = w.adsbygoogle || []).push({});
     } catch {
       // An ad request failing must never break the timer.
     }
-  }, [enabled]);
+  }, [ready]);
 
   if (!enabled || closed) return null;
+  if (!ready) return <div ref={marker} className="h-px w-full" aria-hidden="true" />;
 
-  if (variant === "rail" && railSize) {
+  if (isRail && railSize) {
     return (
       <div
         // Keep Google's own auto side rails from overlapping this unit.
@@ -95,13 +139,17 @@ export function AdSenseUnit({
       >
         {/* AdSense lets visitors close a unit "by clicking a box". The button
             sits above the ad with a gap, never over it or its AdChoices icon,
-            so it cannot cause accidental ad clicks. Closing removes the unit
-            for this page view only; the next visit shows it again. */}
+            so it cannot cause accidental ad clicks. */}
         <button
           type="button"
           onClick={() => {
             setClosed(true);
-            window.dispatchEvent(new Event(AD_CLOSED_EVENT));
+            try {
+              window.localStorage.setItem(dismissalKey, String(Date.now() + AD_RAIL_DISMISS_MS));
+            } catch {
+              // The rail stays dismissed for this visit.
+            }
+            window.dispatchEvent(new CustomEvent(AD_CLOSED_EVENT, { detail: placement }));
           }}
           aria-label={t("close")}
           title={t("close")}
@@ -112,9 +160,9 @@ export function AdSenseUnit({
         <ins
           ref={ins}
           className="adsbygoogle"
-          style={{ display: "inline-block", ...railSize }}
+          style={{ display: "block", ...railSize }}
           data-ad-client={ADSENSE_CLIENT_ID}
-          data-ad-slot={ADSENSE_INLINE_SLOT}
+          data-ad-slot={slot}
         />
       </div>
     );
@@ -122,14 +170,14 @@ export function AdSenseUnit({
 
   return (
     <div
-      className={`w-full [&:has(ins[data-ad-status=unfilled])]:hidden ${className}`}
+      className={`relative z-30 w-full [&:has(ins[data-ad-status=unfilled])]:hidden ${className}`}
     >
       <ins
         ref={ins}
         className="adsbygoogle"
         style={{ display: "block" }}
         data-ad-client={ADSENSE_CLIENT_ID}
-        data-ad-slot={ADSENSE_INLINE_SLOT}
+        data-ad-slot={slot}
         data-ad-format="auto"
         data-full-width-responsive="true"
       />

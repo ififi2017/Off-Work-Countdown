@@ -43,6 +43,10 @@ const macosIcon = spawnSync(
 if (macosIcon.error) throw macosIcon.error;
 if (macosIcon.status !== 0) process.exit(macosIcon.status ?? 1);
 
+// Next exports the entire static directory, including chunks left by an
+// earlier Web build. Keep its compilation cache, but start with fresh assets.
+rmSync(resolve(".next/static"), { recursive: true, force: true });
+
 const result = spawnSync(
   process.execPath,
   [resolve("node_modules/next/dist/bin/next"), "build"],

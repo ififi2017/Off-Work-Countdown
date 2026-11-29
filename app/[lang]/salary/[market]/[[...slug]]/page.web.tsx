@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBuildPages, getDirectoryPage, getRelatedPages, getSalaryPage } from "@/features/web-tools/catalog/pages";
 import { toolPageJsonLd, toolPageMetadata } from "@/features/web-tools/catalog/metadata";
+import { AdSenseUnit } from "@/components/AdSenseUnit";
 import { SalaryCalculator } from "@/features/web-tools/components/SalaryCalculator";
 import { ToolPageFrame } from "@/features/web-tools/components/ToolPageFrame";
 import { formatMoney } from "@/features/web-tools/content/calculator";
@@ -28,13 +29,14 @@ export default async function SalaryPage({ params }: { params: Promise<PageParam
   const related = getRelatedPages(page);
   const directory = getDirectoryPage(lang);
   const linkClass = "text-orange-700 underline decoration-orange-700/30 underline-offset-4 hover:decoration-orange-700 dark:text-orange-400";
-  return <ToolPageFrame page={page}>
+  return <ToolPageFrame page={page} hideFooterAd>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(toolPageJsonLd(page)).replace(/</g, "\\u003c") }} />
     <p className="mt-4 max-w-3xl text-base leading-7 text-gray-600 dark:text-gray-300">{content.intro}</p>
     <section aria-label={zh ? "先看答案" : "Quick answer"} className="my-7 border-l-2 border-orange-500 pl-4">
       <p className="text-base leading-7 text-gray-800 dark:text-gray-200">{content.answer}</p>
     </section>
     <SalaryCalculator page={page} />
+    <AdSenseUnit placement="toolsInline" lazy className="mt-10" />
     <section className="mt-10" aria-labelledby="formula-heading">
       <h2 id="formula-heading" className="text-xl font-semibold">{zh ? "怎么算" : "The calculation"}</h2>
       <p className="mt-3 rounded-lg bg-gray-100 p-4 text-sm leading-7 dark:bg-gray-900">{content.formula}</p>
