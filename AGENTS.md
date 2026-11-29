@@ -72,6 +72,15 @@ release gates. No rule, plan or script may depend on locally installed skills.
   never `/mini`, an installed PWA, Desktop, the extension or native apps.
   Google's own consent message covers the EEA/UK/CH; hours and salary are never
   passed to ads. Changing this needs the doneat.app privacy/FAQ/About copy.
+- The approved 2026-11-28 exception permits iOS/iPadOS to read HealthKit sleep
+  analysis: that one type, read-only, opt-in through the system permission
+  sheet. Figures read from Health are computed on-device at display time and
+  kept in memory only: never uploaded, persisted, cached, put in CloudKit
+  sync, backups, exports, reports, share cards, widgets or the Watch. Only the
+  sleep-source choice (Health or entered) and the hours the user typed may
+  sync and back up; adopting the average as a typed value is a one-time user
+  action. No other Health types, no writes, no health advice. Shipping
+  requires the published doneat.app privacy/FAQ copy before review.
 - Desktop networking is limited to updates, external links and user-triggered
   sharing. The automatic launch version check sends no account, salary or
   usage data; installer downloads require the user's request. A change to this
@@ -105,18 +114,23 @@ release gates. No rule, plan or script may depend on locally installed skills.
 
 ## UI and copy
 
+- Native iOS/iPadOS/watchOS UI from DoneAt 4.0 (widgets and Live Activities
+  included) follows the "Fill" visual language in the private native
+  repository's `docs/agent-guides/native-rules.md`, approved by the owner on
+  2026-11-15. For those platforms it overrides the restraint rules below and
+  the former `OWCDesign` 22 pt card / 14 pt control conventions. Web, Desktop,
+  the extension and the macOS Mini Timer keep the rules below.
 - Default to restrained, platform-native UI; emphasis must earn its place.
   Size/space by surface, density, conventions, usage frequency and hierarchy,
   not universal numbers or importance alone. Keep settings, toggles, tools,
   legends, info, expand/collapse and source labels out of the visual centre.
-- Use ordinary icon metaphors: SF Symbols on iOS/macOS, existing `lucide-react`
+- Use ordinary icon metaphors: SF Symbols on macOS, existing `lucide-react`
   on Web/Desktop, or standard symbols. Custom marks retain familiar silhouette,
   proportions and meaning. Prefer position, grouping, subtle colour, dividers,
   state feedback, hover/tooltips over oversized elements, heavy blocks, radii,
   borders, shadows, decorative gradients or marketing layouts.
 - Compare new UI with its whole screen; reduce excess weight/size or lost
-  density before hand-off. Preserve settled conventions: the shared orange
-  accent.
+  density before hand-off. Preserve the shared orange accent.
 - Desktop is a compact, non-resizable 420–450 px tool: the Web title block
   (brand, localized function line below, each one truncated line), fixed
   footer, settings subpage. Main window and Windows Mini Timer share Web's

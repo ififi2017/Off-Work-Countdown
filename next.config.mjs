@@ -88,6 +88,14 @@ const nextConfig = {
           'lib/analytics-stub.tsx'
         ),
       };
+      // Shared React pages import these Web-only components. Exclude the ad
+      // script and publisher ID from the Desktop bundle as well as the UI.
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /(?:^@\/|[\\/])components[\\/](?:AdSenseLoader|AdSenseUnit|AdFreeInvite)(?:\.tsx)?$/,
+          resolve(__dirname, 'lib/ad-components-stub.ts')
+        )
+      );
     }
     // 商店版不含更新器与重启插件：把整层桌面更新适配器替掉，不能只 alias
     // plugin-updater。否则调用方里的 downloadAndInstall 等代码仍会留在 chunk 中。

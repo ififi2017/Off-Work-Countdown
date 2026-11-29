@@ -14,7 +14,11 @@ export const DESKTOP_INVITE_CLOSED = "owc:desktop-invite-closed";
 
 /** Whether this visitor will see the invite (Mac/Windows, not yet dismissed). */
 export function desktopInviteWillShow(): boolean {
-  if (localStorage.getItem(DISMISS_KEY)) return false;
+  try {
+    if (localStorage.getItem(DISMISS_KEY)) return false;
+  } catch {
+    return false;
+  }
   const userAgent = navigator.userAgent.toLowerCase();
   const isTouchMac = /macintosh/.test(userAgent) && navigator.maxTouchPoints > 1;
   return /windows nt|macintosh/.test(userAgent) && !isTouchMac;
@@ -34,24 +38,20 @@ export function DesktopDownloadInvite() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const dismiss = () => {
-    localStorage.setItem(DISMISS_KEY, "true");
+  const close = (event: "desktop_invite_dismiss" | "desktop_invite_open") => {
+    try {
+      localStorage.setItem(DISMISS_KEY, "true");
+    } catch {
+      // The invite can still be closed for this visit.
+    }
     setVisible(false);
-    track("desktop_invite_dismiss");
-    window.dispatchEvent(new Event(DESKTOP_INVITE_CLOSED));
-  };
-
-  const openDownloads = () => {
-    localStorage.setItem(DISMISS_KEY, "true");
-    setVisible(false);
-    track("desktop_invite_open");
-    window.dispatchEvent(new Event(DESKTOP_INVITE_CLOSED));
+    track(event);
   };
 
   const downloadHref = officialDownloadUrlFromWeb(i18n.language);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => window.dispatchEvent(new Event(DESKTOP_INVITE_CLOSED))}>
       {visible && (
         <motion.aside
           role="dialog"
@@ -82,7 +82,7 @@ export function DesktopDownloadInvite() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={dismiss}
+                onClick={() => close("desktop_invite_dismiss")}
                 className="-mr-2 -mt-2 h-8 w-8 shrink-0 rounded-lg text-gray-500"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -95,7 +95,7 @@ export function DesktopDownloadInvite() {
                 href={downloadHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={openDownloads}
+                onClick={() => close("desktop_invite_open")}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 {t("desktopInviteButton")}

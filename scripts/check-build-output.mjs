@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 const target = process.argv[2];
 const webRouteManifests = [
+  ".next/server/app/ads.txt/route_client-reference-manifest.js",
   ".next/server/app/robots.txt/route_client-reference-manifest.js",
   ".next/server/app/manifest.json/route_client-reference-manifest.js",
   ".next/server/app/api/e/route_client-reference-manifest.js",
@@ -70,7 +71,13 @@ if (target === "web") {
   if (salaryLeaks.length) {
     fail(`Web salary routes leaked into Desktop export:\n${salaryLeaks.join("\n")}`);
   }
-  console.log("Desktop export excludes Web handlers and includes main/mini pages.");
+  const adLeaks = filesUnder("out/_next/static").filter(
+    (path) => path.endsWith(".js") && /adsbygoogle|googlesyndication\.com|ca-pub-9912554861143289/.test(readFileSync(path, "utf8"))
+  );
+  if (adLeaks.length) {
+    fail(`AdSense leaked into Desktop export:\n${adLeaks.join("\n")}`);
+  }
+  console.log("Desktop export excludes Web handlers and AdSense and includes main/mini pages.");
 } else {
   fail("Usage: node scripts/check-build-output.mjs <web|desktop>");
 }
