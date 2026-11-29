@@ -44,7 +44,13 @@ function trackAnchorHeight(): () => void {
   const root = document.documentElement;
   let anchor: HTMLElement | null = null;
   let announcedClose = false;
-  const update = () => {
+  let lastHeight = -1;
+  let updateFrame = 0;
+  let findFrame = 0;
+  let listeningScroll = false;
+
+  const applyHeight = () => {
+    updateFrame = 0;
     // The visitor closed the bar with Google's own handle (we may not add a
     // close button to Google's ad): offer the ad-free apps, as for side rails.
     if (!announcedClose && anchor?.getAttribute("data-anchor-status") === "dismissed") {
@@ -56,11 +62,28 @@ function trackAnchorHeight(): () => void {
       const top = anchor.getBoundingClientRect().top;
       if (top < window.innerHeight) h = Math.round(window.innerHeight - top);
     }
-    root.style.setProperty(ANCHOR_VAR, `${h}px`);
+    if (h !== lastHeight) {
+      lastHeight = h;
+      root.style.setProperty(ANCHOR_VAR, `${h}px`);
+    }
   };
-  const resize = new ResizeObserver(update);
-  const attrs = new MutationObserver(update);
+
+  const scheduleUpdate = () => {
+    if (updateFrame) return;
+    updateFrame = window.requestAnimationFrame(applyHeight);
+  };
+
+  const resize = new ResizeObserver(scheduleUpdate);
+  const attrs = new MutationObserver(scheduleUpdate);
+
+  const detachScroll = () => {
+    if (!listeningScroll) return;
+    listeningScroll = false;
+    window.removeEventListener("scroll", scheduleFind);
+  };
+
   const find = () => {
+    findFrame = 0;
     const next = document.querySelector<HTMLElement>(
       ":root > ins[data-anchor-status], body > ins[data-anchor-status]",
     );
@@ -69,24 +92,37 @@ function trackAnchorHeight(): () => void {
       resize.observe(next);
       attrs.observe(next, { attributes: true, attributeFilter: ["style", "data-anchor-status"] });
       // Google slides the bar in and out; settle after the transition too.
-      next.addEventListener("transitionend", update);
+      next.addEventListener("transitionend", scheduleUpdate);
+      // Once the anchor element is observed directly, stop running DOM lookups
+      // and layout reads on every scroll frame.
+      detachScroll();
     }
-    update();
+    scheduleUpdate();
   };
-  const children = new MutationObserver(find);
+
+  const scheduleFind = () => {
+    if (findFrame) return;
+    findFrame = window.requestAnimationFrame(find);
+  };
+
+  const children = new MutationObserver(scheduleFind);
   children.observe(root, { childList: true });
   children.observe(document.body, { childList: true });
-  // Google may mark the element as an anchor after inserting it; it slides in
-  // on scroll, so re-check then as well (a cheap child-selector lookup).
-  window.addEventListener("scroll", find, { passive: true });
-  window.addEventListener("resize", update);
+  // Google may mark the element as an anchor after inserting it; check on
+  // scroll only until the anchor is found.
+  listeningScroll = true;
+  window.addEventListener("scroll", scheduleFind, { passive: true });
+  window.addEventListener("resize", scheduleUpdate);
   find();
   return () => {
     children.disconnect();
     resize.disconnect();
     attrs.disconnect();
-    window.removeEventListener("scroll", find);
-    window.removeEventListener("resize", update);
+    anchor?.removeEventListener("transitionend", scheduleUpdate);
+    detachScroll();
+    window.removeEventListener("resize", scheduleUpdate);
+    if (updateFrame) window.cancelAnimationFrame(updateFrame);
+    if (findFrame) window.cancelAnimationFrame(findFrame);
   };
 }
 
@@ -107,17 +143,39 @@ export function AdSenseLoader() {
   useEffect(() => {
     if (document.getElementById(SCRIPT_ID)) return;
     if (!adsAllowedHere(pathname)) return;
-    const script = document.createElement("script");
-    script.id = SCRIPT_ID;
-    script.async = true;
-    script.src = ADSENSE_SRC;
-    script.crossOrigin = "anonymous";
-    if (window.matchMedia(ANCHOR_MEDIA).matches) script.dataset.overlays = "collapsed-bottom";
-    document.head.appendChild(script);
+    const isMobileViewport = window.matchMedia(ANCHOR_MEDIA).matches;
+    const inject = () => {
+      if (document.getElementById(SCRIPT_ID)) return;
+      const script = document.createElement("script");
+      script.id = SCRIPT_ID;
+      script.async = true;
+      script.src = ADSENSE_SRC;
+      script.crossOrigin = "anonymous";
+      if (isMobileViewport) script.dataset.overlays = "collapsed-bottom";
+      document.head.appendChild(script);
+    };
+    if (!isMobileViewport) {
+      inject();
+      return;
+    }
+    // Keep third-party ad script evaluation out of the critical mobile LCP
+    // and first-interaction window; queued adsbygoogle.push() calls drain once
+    // the script arrives.
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      const idleId = w.requestIdleCallback(inject, { timeout: 1200 });
+      return () => w.cancelIdleCallback?.(idleId);
+    }
+    const timer = window.setTimeout(inject, 800);
+    return () => window.clearTimeout(timer);
   }, [pathname]);
 
   useEffect(() => {
     if (!adsAllowedHere(pathname)) return;
+    if (!window.matchMedia(ANCHOR_MEDIA).matches) return;
     return trackAnchorHeight();
   }, [pathname]);
 

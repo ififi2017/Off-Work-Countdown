@@ -13,7 +13,7 @@ prepareLicenseNotices();
 
 // 两个构建目标：
 //   web     —— 部署到 Vercel，保留 middleware、动态路由与重定向
-//   desktop —— 静态导出，供 Tauri 打包（见 plans/iOS/003-tauri-desktop.md 决策 1）
+//   desktop —— 静态导出，供 Tauri 打包（见 plans/Product/003-tauri-desktop.md 决策 1）
 //
 // Web Route Handlers 保持 Next 官方约定的 `route.ts` 文件名。桌面目标不把
 // 普通 `.ts` 识别为路由，因此 API、manifest、robots 与 sitemap 不会进入静态
@@ -104,6 +104,17 @@ const nextConfig = {
         )
       );
     }
+    if (isWeb) {
+      // OffWorkCountdown renders DesktopStatsPage and ScheduleEditor only when
+      // IS_DESKTOP_BUILD is true. Stub them on Web so ~1,000 lines of Desktop
+      // subpage UI never enter the mobile homepage bundle.
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /(?:^@\/components[\\/]|^\.[\\/]|[\\/]components[\\/])(?:DesktopStatsPage|ScheduleEditor)(?:\.tsx)?$/,
+          resolve(__dirname, 'lib/desktop-components-stub.ts')
+        )
+      );
+    }
     // 商店版不含更新器与重启插件：把整层桌面更新适配器替掉，不能只 alias
     // plugin-updater。否则调用方里的 downloadAndInstall 等代码仍会留在 chunk 中。
     if (isStoreChannel) {
@@ -171,9 +182,10 @@ const withSerwist = withSerwistInit({
   // Auto-register the worker (default), replacing next-pwa's `register: true`.
   register: true,
   // 默认会把 public/ 全部预缓存。首屏以下的 App 展示图（public/showcase，19 种语言
-  // 约 2MB）只在浏览器页面上按需懒加载，不该在装 Service Worker 时整包下载。
-  // public/holidays（249 个地区约 4MB）只供桌面端安装包离线读取，网页不使用。
-  globPublicPatterns: ['*', '!(showcase|holidays)/**/*'],
+  // 约 2MB）、未引用的 demo 媒体（1.4MB）、全部 19 语种翻译（1MB，app/sw.ts 已按需
+  // NetworkFirst 缓存）和表情图（app/sw.ts 按需 CacheFirst）都不应在首次访问时抢占
+  // 移动端网络带宽。public/holidays（249 个地区约 4MB）只供桌面端离线读取。
+  globPublicPatterns: ['*', '!(showcase|holidays|demo|locales|emoji)/**/*'],
 });
 
 export default withSerwist(nextConfig);
