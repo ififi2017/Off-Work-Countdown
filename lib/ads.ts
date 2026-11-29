@@ -6,13 +6,11 @@
 export const ADSENSE_CLIENT_ID = "ca-pub-9912554861143289";
 export const ADSENSE_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`;
 
-const TIMER_INLINE_SLOT = "6578416327";
 export const ADSENSE_SLOTS = {
-  // ponytail: keep serving the existing unit until AdSense issues these three IDs.
-  homeRailLeft: TIMER_INLINE_SLOT,
-  homeRailRight: TIMER_INLINE_SLOT,
-  homeBelowFold: TIMER_INLINE_SLOT,
-  toolsInline: TIMER_INLINE_SLOT,
+  homeRailLeft: "5089244251",
+  homeRailRight: "1676612859",
+  homeBelowFold: "6578416327",
+  toolsInline: "2463080914",
 } as const;
 export type AdPlacement = keyof typeof ADSENSE_SLOTS;
 export type AdRailPlacement = Extract<AdPlacement, "homeRailLeft" | "homeRailRight">;

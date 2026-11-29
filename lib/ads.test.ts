@@ -54,9 +54,11 @@ describe("ADSENSE_SRC", () => {
 });
 
 describe("ad placements", () => {
-  it("maps every placement to a display unit and retains the existing below-fold unit", () => {
+  it("maps each placement to a distinct display unit and retains the existing below-fold unit", () => {
     expect(Object.keys(ADSENSE_SLOTS)).toEqual(["homeRailLeft", "homeRailRight", "homeBelowFold", "toolsInline"]);
-    expect(Object.values(ADSENSE_SLOTS).every((slot) => /^\d{10}$/.test(slot))).toBe(true);
+    const slots = Object.values(ADSENSE_SLOTS);
+    expect(slots.every((slot) => /^\d{10}$/.test(slot))).toBe(true);
+    expect(new Set(slots).size).toBe(slots.length);
     expect(ADSENSE_SLOTS.homeBelowFold).toBe("6578416327");
   });
 });
