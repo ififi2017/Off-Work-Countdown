@@ -3,5 +3,7 @@
   "description": "Contagem regressiva do expediente no navegador. Defina início e fim — inclusive de madrugada — e veja o tempo restante. Fica neste dispositivo, sem conta. Ganhos opcionais. O planejamento de turnos está no iOS.",
   "keywords": "contagem regressiva trabalho,temporizador navegador,fim do expediente,turno noturno,DoneAt",
   "siteName": "DoneAt",
-  "imageAlt": "DoneAt"
+  "imageAlt": "DoneAt",
+  "shareOgTitle": "Saio às {{time}}. E você?",
+  "shareOgDescription": "Abra para ver a contagem regressiva ao vivo e adicione seu horário para comparar."
 }

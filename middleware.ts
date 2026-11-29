@@ -1,6 +1,25 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { locales, defaultLocale, getBaseLanguage, Locale } from "./i18n-config";
+import { decodeShift } from "./lib/share";
+
+/**
+ * A shared countdown link (`/{lang}?s=…&from=share|reply`) is rewritten to the
+ * Web-only `/{lang}/shared` page, which renders the same app but gives link
+ * previews a title and image for that clock-off time. The address bar keeps
+ * the original URL. Invalid shifts keep the static page and its default card.
+ */
+function sharedLinkRewrite(request: NextRequest): NextResponse | null {
+  const { pathname, searchParams } = request.nextUrl;
+  const lang = pathname.slice(1);
+  if (!locales.includes(lang as Locale)) return null;
+  const from = searchParams.get("from");
+  if (from !== "share" && from !== "reply") return null;
+  if (!decodeShift(searchParams.get("s"))) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = `/${lang}/shared`;
+  return NextResponse.rewrite(url);
+}
 
 // 获取用户首选语言
 function getPreferredLanguage(request: NextRequest): string {
@@ -46,6 +65,10 @@ export function middleware(request: NextRequest) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
+    pathname.startsWith("/og/") ||
+    // Apple fetches /.well-known/apple-app-site-association directly and
+    // treats a redirect as "no association": never add a locale here.
+    pathname.startsWith("/.well-known/") ||
     pathname.startsWith("/static") ||
     pathname === "/favicon.ico" ||
     pathname === "/manifest.json" ||
@@ -78,7 +101,7 @@ export function middleware(request: NextRequest) {
     (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
   );
 
-  if (pathnameHasLocale) return NextResponse.next();
+  if (pathnameHasLocale) return sharedLinkRewrite(request) ?? NextResponse.next();
 
   // 获取用户首选语言
   const locale = getPreferredLanguage(request);
@@ -103,6 +126,12 @@ export const config = {
     // inside middleware still consumes Active CPU, even for a cached page.
     // Keep locales literal: Next statically analyses matcher at build time.
     // middleware.test.ts checks every supported locale so this cannot drift.
-    "/((?!api|_next|static|favicon.ico|manifest.json|sw.js|workbox-[^/]+|locales|licenses/|emoji|robots.txt|sitemap.xml|llms.txt|baidu_verify_codeva-SXZydSeYe0.html|(?:en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)(?:/|$)|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!api|og/|\\.well-known/|_next|static|favicon.ico|manifest.json|sw.js|workbox-[^/]+|locales|licenses/|emoji|robots.txt|sitemap.xml|llms.txt|baidu_verify_codeva-SXZydSeYe0.html|(?:en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)(?:/|$)|.*\\.[a-zA-Z0-9]+$).*)",
+    // Shared countdown links only: the locale root with a shift. Other locale
+    // pages still skip middleware entirely.
+    {
+      source: "/:lang(en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)",
+      has: [{ type: "query", key: "s" }],
+    },
   ],
 };

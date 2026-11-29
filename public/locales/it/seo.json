@@ -3,5 +3,7 @@
   "description": "Conto alla rovescia della giornata nel browser. Imposta inizio e fine — anche oltre mezzanotte — e guarda il tempo rimasto. Resta su questo dispositivo, senza account. Guadagni facoltativi. La pianificazione dei turni è su iOS.",
   "keywords": "conto alla rovescia lavoro,timer browser,fine giornata,turno notturno,DoneAt",
   "siteName": "DoneAt",
-  "imageAlt": "DoneAt"
+  "imageAlt": "DoneAt",
+  "shareOgTitle": "Stacco alle {{time}}. E tu?",
+  "shareOgDescription": "Aprilo per vedere il conto alla rovescia in diretta, poi aggiungi il tuo orario per confrontare."
 }

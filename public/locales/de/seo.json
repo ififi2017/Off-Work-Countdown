@@ -3,5 +3,7 @@
   "description": "Feierabend-Countdown im Browser. Start und Ende festlegen — auch über Mitternacht — und Restzeit sowie Fortschritt sehen. Bleibt auf diesem Gerät, kein Konto. Verdienst optional. Schichtplanung ist in der iOS-App.",
   "keywords": "Feierabend Countdown,Feierabend Timer,Browser,Nachtschicht,DoneAt,Feierabend Uhr,Arbeitszeit Countdown",
   "siteName": "DoneAt",
-  "imageAlt": "DoneAt"
+  "imageAlt": "DoneAt",
+  "shareOgTitle": "Ich habe um {{time}} Feierabend. Und du?",
+  "shareOgDescription": "Öffne den Link, um den Live-Countdown zu sehen, und vergleiche ihn mit deiner Zeit."
 }

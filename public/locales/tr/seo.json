@@ -3,5 +3,7 @@
   "description": "Tarayıcıda mesai geri sayımı. Başlangıç ve bitişi ayarlayın — gece yarısını aşanlar dahil — kalan süreyi görün. Veriler bu cihazda, hesap yok. Kazanç isteğe bağlı. Vardiya planı iOS’ta.",
   "keywords": "iş geri sayımı,tarayıcı zamanlayıcı,mesai bitişi,gece vardiyası,DoneAt",
   "siteName": "DoneAt",
-  "imageAlt": "DoneAt"
+  "imageAlt": "DoneAt",
+  "shareOgTitle": "Çıkış saatim {{time}}. Seninki?",
+  "shareOgDescription": "Canlı geri sayımı görmek için aç, sonra kendi saatini ekleyip karşılaştır."
 }

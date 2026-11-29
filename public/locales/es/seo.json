@@ -3,5 +3,7 @@
   "description": "Cuenta atrás de tu jornada en el navegador. Pon hora de inicio y fin — también de noche — y mira el tiempo que queda. Se queda en este dispositivo, sin cuenta. Ganancias opcionales. La planificación de turnos está en iOS.",
   "keywords": "cuenta regresiva trabajo,temporizador navegador,fin de jornada,turno nocturno,DoneAt",
   "siteName": "DoneAt",
-  "imageAlt": "DoneAt"
+  "imageAlt": "DoneAt",
+  "shareOgTitle": "Salgo a las {{time}}. ¿Y tú?",
+  "shareOgDescription": "Ábrelo para ver su cuenta atrás en directo y añade tu hora para comparar."
 }

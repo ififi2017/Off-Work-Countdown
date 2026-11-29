@@ -3,5 +3,7 @@
   "description": "Hitung mundur jam kerja di browser. Atur mulai dan selesai — termasuk lewat tengah malam — lalu lihat sisa waktu. Data di perangkat ini, tanpa akun. Penghasilan opsional. Perencanaan sif ada di iOS.",
   "keywords": "hitung mundur kerja,penghitung browser,jam pulang,sif malam,DoneAt",
   "siteName": "DoneAt",
-  "imageAlt": "DoneAt"
+  "imageAlt": "DoneAt",
+  "shareOgTitle": "Aku pulang jam {{time}}. Kamu?",
+  "shareOgDescription": "Buka untuk melihat hitung mundurnya secara langsung, lalu masukkan jammu untuk membandingkan."
 }
