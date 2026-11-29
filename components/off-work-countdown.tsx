@@ -127,6 +127,7 @@ import {
 } from "./overtime-sheet-plan";
 import { useTranslation } from "react-i18next";
 import { decodeShift } from "@/lib/share";
+import { readStoredTheme } from "@/lib/theme";
 import { track } from "@/lib/track";
 import { siteConfig } from "@/config/site";
 import { officialDownloadUrlFromWeb, officialHomeUrl, officialPageUrl } from "@/lib/site-urls";
@@ -2571,13 +2572,12 @@ export function OffWorkCountdown({
   // 初始化主题
   useEffect(() => {
     if (isMounted) {
-      const savedTheme = localStorage.getItem("theme") as Theme | null;
+      const initialTheme = readStoredTheme();
       const prefersDark = window.matchMedia(
         "(prefers-color-scheme: dark)"
       ).matches;
 
       // 设置初始主题
-      const initialTheme = savedTheme || "auto";
       setTheme(initialTheme);
 
       // 应用主题
@@ -2628,7 +2628,11 @@ export function OffWorkCountdown({
 
     setTheme(newTheme);
     applyTheme(newTheme, prefersDark);
-    localStorage.setItem("theme", newTheme);
+    try {
+      localStorage.setItem("theme", newTheme);
+    } catch {
+      // The theme change can still apply to this page.
+    }
   };
 
   // 注意：这里不能因 isMounted 为 false 就返回 null。服务端渲染（以及桌面端
@@ -4324,20 +4328,16 @@ export function OffWorkCountdown({
           backLabel={t("backToTimer")}
         />
       )}
-      {/* 宽屏首屏左右各一个竖幅广告，打开页面不用滚动就能看到。跟着页面滚走、
-          不吸附：AdSense 禁止内容两侧对称的吸附广告。窄屏或矮窗口不渲染。
-          右侧那个会被右下角的桌面版下载邀请盖住，等邀请关掉再加载。 */}
+      {/* 宽屏首屏左右各一个竖幅广告，打开页面不用滚动就能看到。两侧统一随页面
+          滚动，避免单侧吸附在展开卡片时错位（AdSense 也禁止两侧对称吸附）。
+          右栏等桌面版下载邀请退场后再加载，避免页面 UI 盖住广告。 */}
       {isWebPage && (
         <>
-          <AdSenseUnit variant="rail" className="absolute right-[calc(100%+3rem)] top-1/2 -translate-y-1/2" />
-          <AdSenseUnit variant="rail" avoidDesktopInvite className="absolute left-[calc(100%+3rem)] top-1/2 -translate-y-1/2" />
+          <AdSenseUnit placement="homeRailLeft" className="absolute right-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
+          <AdSenseUnit placement="homeRailRight" avoidDesktopInvite className="absolute left-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
         </>
       )}
       </section>
-
-      {/* 首屏以下的第一个广告位：设置态在说明之上，运行态紧跟卡片。只在浏览器
-          标签页里出现；PWA、桌面端与预览域名不渲染（AdSenseUnit 内部判断）。 */}
-      {isWebPage && <AdSenseUnit className="mx-auto mb-12 max-w-2xl" />}
 
       {/* 首屏以下：说明、下载与页脚。与此前同样只在设置态渲染（服务端首屏就是
           设置态），所以这些文字都在初始 HTML 里，搜索引擎读得到；运行态整页
@@ -4345,6 +4345,7 @@ export function OffWorkCountdown({
       {isWebPage && !showCountdown && (
         // 底部留出悬浮「回到倒计时」按钮的高度，页脚链接不会被它盖住。
         <div className="mx-auto w-full max-w-5xl pb-24">
+          <AdSenseUnit placement="homeBelowFold" className="mx-auto mb-12 max-w-2xl" />
           <section
             id="about"
             className="scroll-mt-8 border-t border-gray-200/80 pt-16 dark:border-white/[0.07] sm:pt-20"
@@ -4387,7 +4388,7 @@ export function OffWorkCountdown({
 
           <NativeShowcase lang={lang} />
 
-          <AdSenseUnit className="mx-auto mt-16 max-w-2xl" />
+          <AdSenseUnit placement="homeBelowFold" className="mx-auto mt-16 max-w-2xl" />
 
           {/* 下载与长文都归官网。 */}
           <section className="mt-16 flex flex-col gap-6 rounded-[1.75rem] border border-black/[0.06] bg-white/70 p-6 dark:border-white/[0.07] dark:bg-white/[0.03] sm:flex-row sm:items-center sm:justify-between sm:p-8">

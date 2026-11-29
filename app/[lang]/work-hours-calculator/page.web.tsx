@@ -155,6 +155,8 @@ export default async function WorkHoursCalculatorPage({
           </p>
         )}
 
+        <AdSenseUnit placement="toolsInline" lazy className="mt-10" />
+
         <section className="mt-12">
           <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
             {copy.howHeading}
@@ -190,8 +192,6 @@ export default async function WorkHoursCalculatorPage({
             </ul>
           </section>
         )}
-
-        <AdSenseUnit className="mt-10" />
       </div>
     </div>
   );

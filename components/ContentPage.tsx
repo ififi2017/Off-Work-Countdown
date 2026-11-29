@@ -155,7 +155,7 @@ export function ContentPage({
         </p>
 
         <div className="mt-10">{children}</div>
-        <AdSenseUnit className="mt-12" />
+        <AdSenseUnit placement="toolsInline" lazy className="mt-12" />
       </div>
     </div>
   );

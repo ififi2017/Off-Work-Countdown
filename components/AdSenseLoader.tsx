@@ -28,6 +28,8 @@ export function adsAllowedHere(pathname: string): boolean {
     hostname: window.location.hostname,
     productionHostname: new URL(siteConfig.webAppUrl).hostname,
     installedApp: isInstalledApp(),
+    // Keep shared shift links (`from=share`) ad-free.
+    search: window.location.search,
   });
 }
 
