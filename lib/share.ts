@@ -78,6 +78,42 @@ export function buildShareUrl(
   return url.toString();
 }
 
+/** The `from` values a share link may carry. */
+export const SHARE_FROM_VALUES = ["share", "reply", "share-plan"] as const;
+export type ShareFrom = (typeof SHARE_FROM_VALUES)[number];
+
+export interface ShareParams {
+  /** `s`: the sender's shift (on a reply, the person replying). */
+  shift: Shift | null;
+  /** `vs`: the viewer's own shift, sent back in a reply. */
+  viewerShift: Shift | null;
+  from: ShareFrom | null;
+}
+
+/**
+ * Reads the share parameters of a query string, field by field. This is the
+ * reference the iOS and Android ports follow, so its rules are exact:
+ *
+ * - `search` may start with `?` or not; values are percent-decoded and `+`
+ *   is a space (URLSearchParams / application/x-www-form-urlencoded).
+ * - When a key repeats, only its first value counts.
+ * - `s` and `vs` each go through decodeShift: anything it rejects (missing,
+ *   empty, padded, out of range, zero length) is null.
+ * - `from` is exactly `share`, `reply` or `share-plan` (case-sensitive);
+ *   anything else is null.
+ * - The fields are independent: one invalid field never clears another, and
+ *   other parameters (utm_*, unknown keys) are ignored.
+ */
+export function parseShareParams(search: string): ShareParams {
+  const params = new URLSearchParams(search);
+  const from = params.get("from");
+  return {
+    shift: decodeShift(params.get("s")),
+    viewerShift: decodeShift(params.get("vs")),
+    from: (SHARE_FROM_VALUES as readonly string[]).includes(from ?? "") ? (from as ShareFrom) : null,
+  };
+}
+
 export type ShareLanding =
   | { source: "share"; shift: Shift }
   | { source: "reply"; shift: Shift; vs: Shift }
@@ -89,22 +125,16 @@ export type ShareLanding =
  * ordinary share of `s`.
  */
 export function parseShareLanding(search: string): ShareLanding | null {
-  const params = new URLSearchParams(search);
-  const from = params.get("from");
+  const { shift, viewerShift, from } = parseShareParams(search);
   if (from === "share-plan") return { source: "share-plan" };
-  if (from !== "share" && from !== "reply") return null;
-  const shift = decodeShift(params.get("s"));
-  if (!shift) return null;
-  const vs = from === "reply" ? decodeShift(params.get("vs")) : null;
-  return vs ? { source: "reply", shift, vs } : { source: "share", shift };
+  if (!from || !shift) return null;
+  return from === "reply" && viewerShift
+    ? { source: "reply", shift, vs: viewerShift }
+    : { source: "share", shift };
 }
 
 /** Every `from` value a share landing uses; these pages stay ad-free. */
-export const SHARE_LANDING_SOURCES: readonly ShareLandingSource[] = [
-  "share",
-  "reply",
-  "share-plan",
-];
+export const SHARE_LANDING_SOURCES: readonly ShareLandingSource[] = SHARE_FROM_VALUES;
 
 export const SHARE_IMAGE_FILENAME = "doneat.png";
 

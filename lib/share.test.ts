@@ -8,6 +8,8 @@ import {
   encodeShift,
   decodeShift,
   parseShareLanding,
+  parseShareParams,
+  type ShareParams,
   type SharePlatform,
 } from "./share";
 import { moods, defaultMood, getMood } from "./moods";
@@ -135,6 +137,69 @@ describe("reply links", () => {
     expect(parseShareLanding("?s=0900-1800")).toBeNull();
     expect(parseShareLanding("?s=0900-1800&from=calculator")).toBeNull();
     expect(parseShareLanding("?s=bad&from=share")).toBeNull();
+  });
+});
+
+// parseShareParams 是 iOS / Android 移植时照抄的规格：每一行都是一条要在
+// Swift / Kotlin 里得到同样结果的案例。
+describe("parseShareParams", () => {
+  const nine = { start: "09:00", end: "18:00" };
+  const later = { start: "09:00", end: "18:30" };
+  const night = { start: "22:00", end: "06:00" };
+  const none: ShareParams = { shift: null, viewerShift: null, from: null };
+  const cases: [string, string, ShareParams][] = [
+    // 正常的三种链接
+    ["share link", "?s=0900-1800&from=share", { shift: nine, viewerShift: null, from: "share" }],
+    ["reply link", "?s=0900-1830&vs=0900-1800&from=reply", { shift: later, viewerShift: nine, from: "reply" }],
+    ["plan link without a shift", "?from=share-plan", { shift: null, viewerShift: null, from: "share-plan" }],
+    ["overnight shift", "?s=2200-0600&from=share", { shift: night, viewerShift: null, from: "share" }],
+    ["s and vs are the same shift", "?s=0900-1800&vs=0900-1800&from=reply", { shift: nine, viewerShift: nine, from: "reply" }],
+    // 空和缺失
+    ["empty string", "", none],
+    ["only a question mark", "?", none],
+    ["no leading question mark", "s=0900-1800&from=share", { shift: nine, viewerShift: null, from: "share" }],
+    ["empty values", "?s=&vs=&from=", none],
+    ["key without a value", "?s&from", none],
+    // from 只认三个值，大小写敏感
+    ["unknown from", "?s=0900-1800&from=calculator", { shift: nine, viewerShift: null, from: null }],
+    ["upper-case from", "?s=0900-1800&from=SHARE", { shift: nine, viewerShift: null, from: null }],
+    ["from with spaces", "?s=0900-1800&from=%20share", { shift: nine, viewerShift: null, from: null }],
+    ["from=share_plan with underscore", "?from=share_plan", none],
+    ["missing from", "?s=0900-1800", { shift: nine, viewerShift: null, from: null }],
+    // s / vs 逐个用 decodeShift 校验，互不影响
+    ["invalid s keeps a valid vs", "?s=2500-1800&vs=0900-1800&from=reply", { shift: null, viewerShift: nine, from: "reply" }],
+    ["invalid vs keeps a valid s", "?s=0900-1830&vs=0900-0900&from=reply", { shift: later, viewerShift: null, from: "reply" }],
+    ["vs without s", "?vs=0900-1800&from=reply", { shift: null, viewerShift: nine, from: "reply" }],
+    ["vs on a share link is still read", "?s=0900-1800&vs=0900-1830&from=share", { shift: nine, viewerShift: later, from: "share" }],
+    ["s on a plan link is still read", "?s=0900-1800&from=share-plan", { shift: nine, viewerShift: null, from: "share-plan" }],
+    ["colon form is not accepted", "?s=09:00-18:00&from=share", { shift: null, viewerShift: null, from: "share" }],
+    ["minutes out of range", "?s=0960-1800&from=share", { shift: null, viewerShift: null, from: "share" }],
+    ["hour 24", "?s=0900-2400&from=share", { shift: null, viewerShift: null, from: "share" }],
+    ["trailing characters", "?s=0900-1800x&from=share", { shift: null, viewerShift: null, from: "share" }],
+    ["plus decodes to a space", "?s=+0900-1800&from=share", { shift: null, viewerShift: null, from: "share" }],
+    ["percent-encoded value is decoded", "?s=0900%2D1800&from=share", { shift: nine, viewerShift: null, from: "share" }],
+    // 重复的键只看第一个
+    ["first s wins", "?s=0900-1800&s=0900-1830&from=share", { shift: nine, viewerShift: null, from: "share" }],
+    ["first invalid s still wins", "?s=bad&s=0900-1800&from=share", { shift: null, viewerShift: null, from: "share" }],
+    ["first from wins", "?from=calculator&from=share&s=0900-1800", { shift: nine, viewerShift: null, from: null }],
+    // 其他参数忽略
+    [
+      "utm and unknown keys are ignored",
+      "?utm_source=share&utm_medium=text&s=0900-1800&x=1&from=share",
+      { shift: nine, viewerShift: null, from: "share" },
+    ],
+    ["keys are case-sensitive", "?S=0900-1800&VS=0900-1830&From=share", none],
+  ];
+
+  it.each(cases)("%s", (_name, search, expected) => {
+    expect(parseShareParams(search)).toEqual(expected);
+  });
+
+  it("reads exactly what buildShareUrl writes", () => {
+    const share = new URL(buildShareUrl("text", nine));
+    expect(parseShareParams(share.search)).toEqual({ shift: nine, viewerShift: null, from: "share" });
+    const reply = new URL(buildShareUrl("image", later, { vs: nine }));
+    expect(parseShareParams(reply.search)).toEqual({ shift: later, viewerShift: nine, from: "reply" });
   });
 });
 
