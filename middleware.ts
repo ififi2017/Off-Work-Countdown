@@ -66,6 +66,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/og/") ||
+    // Apple fetches the site association file directly: no locale redirect.
+    pathname.startsWith("/.well-known/") ||
     pathname.startsWith("/static") ||
     pathname === "/favicon.ico" ||
     pathname === "/manifest.json" ||
@@ -107,7 +109,9 @@ export function middleware(request: NextRequest) {
   // 查询串一起替换掉。分享链接指向根路径并带着 ?s= 与 utm_*，走旧写法会在这次
   // 重定向中被整串丢弃——分享归因此前一直没生效，正是这个原因。
   const newUrl = request.nextUrl.clone();
-  newUrl.pathname = `/${locale}${pathname}`;
+  // `/share?s=…` is an alias of the root share link: it lands on the
+  // visitor's language root with every parameter kept.
+  newUrl.pathname = pathname === "/share" || pathname === "/share/" ? `/${locale}` : `/${locale}${pathname}`;
 
   // 跳到哪种语言取决于 Accept-Language 与已保存的语言 cookie。声明 Vary，
   // 让缓存与爬虫都知道同一个 URL 会按这两项给出不同的跳转目标；`/` 也因此
@@ -123,7 +127,7 @@ export const config = {
     // inside middleware still consumes Active CPU, even for a cached page.
     // Keep locales literal: Next statically analyses matcher at build time.
     // middleware.test.ts checks every supported locale so this cannot drift.
-    "/((?!api|og/|_next|static|favicon.ico|manifest.json|sw.js|workbox-[^/]+|locales|licenses/|emoji|robots.txt|sitemap.xml|llms.txt|baidu_verify_codeva-SXZydSeYe0.html|(?:en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)(?:/|$)|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!api|og/|\\.well-known/|_next|static|favicon.ico|manifest.json|sw.js|workbox-[^/]+|locales|licenses/|emoji|robots.txt|sitemap.xml|llms.txt|baidu_verify_codeva-SXZydSeYe0.html|(?:en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)(?:/|$)|.*\\.[a-zA-Z0-9]+$).*)",
     // Shared countdown links only: the locale root with a shift. Other locale
     // pages still skip middleware entirely.
     {

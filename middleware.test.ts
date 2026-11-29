@@ -13,7 +13,7 @@ describe("locale middleware invocation boundary", () => {
     }
   });
 
-  it.each(["/", "/?s=0900-1800", "/faq", "/996", "/xx/faq", "/english", "/en-US"])(
+  it.each(["/", "/?s=0900-1800", "/share?s=0900-1800&from=share", "/faq", "/996", "/xx/faq", "/english", "/en-US"])(
     "still negotiates language for %s", (path) => {
       expect(matches(`https://off.rainif.com${path}`)).toBe(true);
     }
@@ -24,7 +24,7 @@ describe("locale middleware invocation boundary", () => {
     expect(matches(`https://off.rainif.com/${locale}/996?s=0900-1800`)).toBe(false);
   });
 
-  it.each(["/og/share?s=0900-1800", "/api/e", "/_next/static/a.js", "/_next/image?url=x", "/static/a", "/licenses/LICENSE", "/showcase/demo.MP4", "/fonts/GeistVF.woff", "/icon-maskable-512x512.png", "/manifest.json?lang=de", "/locales/en/translation.json", "/ads.txt", "/sitemap-0.xml"])(
+  it.each(["/.well-known/apple-app-site-association", "/og/share?s=0900-1800", "/api/e", "/_next/static/a.js", "/_next/image?url=x", "/static/a", "/licenses/LICENSE", "/showcase/demo.MP4", "/fonts/GeistVF.woff", "/icon-maskable-512x512.png", "/manifest.json?lang=de", "/locales/en/translation.json", "/ads.txt", "/sitemap-0.xml"])(
     "does not invoke middleware for resource %s", (path) => {
       expect(matches(`https://off.rainif.com${path}`)).toBe(false);
     }
@@ -80,5 +80,25 @@ describe("shared link previews", () => {
       expect(response.headers.get("x-middleware-rewrite")).toBeNull();
       expect(response.headers.get("x-middleware-next")).toBe("1");
     }
+  });
+});
+
+describe("share path alias", () => {
+  it("sends /share to the browser language root and keeps every parameter", () => {
+    const response = middleware(
+      new NextRequest("https://off.rainif.com/share?s=0900-1830&vs=0900-1800&from=reply&utm_source=share", {
+        headers: { "accept-language": "ja,en;q=0.8" },
+      })
+    );
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://off.rainif.com/ja?s=0900-1830&vs=0900-1800&from=reply&utm_source=share"
+    );
+  });
+
+  it("serves the site association file without a redirect", () => {
+    const response = middleware(new NextRequest("https://off.rainif.com/.well-known/apple-app-site-association"));
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 });

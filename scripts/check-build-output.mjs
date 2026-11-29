@@ -87,6 +87,9 @@ if (target === "web") {
   if (previewLeaks.length) {
     fail(`Web link previews leaked into Desktop export:\n${previewLeaks.join("\n")}`);
   }
+  if (existsSync("out/.well-known")) {
+    fail("The Web site association file leaked into the Desktop export: out/.well-known");
+  }
   if (readFileSync("out/en.html", "utf8").includes("apple-itunes-app")) {
     fail("The Smart App Banner leaked into the Desktop export.");
   }
