@@ -39,6 +39,15 @@ const runtimeCaching: RuntimeCaching[] = [
     }),
   },
   {
+    // Emoji badge icons: cached on demand instead of precached up front.
+    matcher: ({ url, sameOrigin }) =>
+      sameOrigin && url.pathname.startsWith("/emoji/"),
+    handler: new CacheFirst({
+      cacheName: "emoji-assets",
+      plugins: [new ExpirationPlugin({ maxEntries: 32, maxAgeSeconds: ONE_WEEK })],
+    }),
+  },
+  {
     // Translation files: prefer the network so translation updates show up on the
     // first visit after a deploy; fall back to cache only when offline.
     matcher: ({ url, sameOrigin }) =>
