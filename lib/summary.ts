@@ -55,7 +55,10 @@ export interface LifeIncomeSalary {
 export interface LifeIncomeDecline {
   /** Gregorian civil date derived from the user's chosen starting age. */
   startsOn: string;
-  /** Fixed share of current salary from startsOn until retirement, from 0 through 1. The field name is retained for saved-data compatibility. */
+  /**
+   * Share of the current salary reached at retirement, from 0 through 1.
+   * Income eases down to it in a straight line from startsOn.
+   */
   retirementRatio: number;
 }
 
@@ -173,6 +176,22 @@ function civilDay(value: string): CivilDay | null {
 }
 
 /** Each partial calendar month is prorated by that month's actual day count. */
+/**
+ * Months of income, counted at the current salary, between `from` and `to`
+ * months after the decline starts, while the share falls in a straight line
+ * from 1 to `ratio` over `span` months: the area under that line.
+ */
+function easedMonths(from: number, to: number, span: number, ratio: number): number {
+  if (to <= from) return 0;
+  if (span <= 0) return (to - from) * ratio;
+  const clampedFrom = Math.min(from, span);
+  const clampedTo = Math.min(to, span);
+  const sloped = (clampedTo - clampedFrom)
+    - (1 - ratio) * (clampedTo * clampedTo - clampedFrom * clampedFrom) / (2 * span);
+  // Anything past the span is already at the final share.
+  return sloped + Math.max(0, to - Math.max(from, span)) * ratio;
+}
+
 function civilMonthsBetween(start: CivilDay, end: CivilDay): number {
   if (end.dayNumber <= start.dayNumber) return 0;
   let cursor = start.dayNumber;
@@ -290,8 +309,13 @@ export function projectLifetimeGrossIncome(params: {
       dayNumber: Math.min(anchorDay, end.dayNumber),
     });
     if (anchorDay < end.dayNumber) {
-      projectedGross += monthlySalary * retirementRatio * civilMonthsBetween(
-        { ...projectedStart, dayNumber: anchorDay }, end,
+      // From the chosen age, income eases down in a straight line to the
+      // retirement share, measured in the same prorated civil months.
+      projectedGross += monthlySalary * easedMonths(
+        civilMonthsBetween(declineStart, { ...declineStart, dayNumber: anchorDay }),
+        civilMonthsBetween(declineStart, end),
+        civilMonthsBetween(declineStart, retirement),
+        retirementRatio,
       );
     }
   }
