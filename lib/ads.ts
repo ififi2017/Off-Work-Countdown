@@ -15,6 +15,7 @@ export const ADSENSE_SLOTS = {
 export type AdPlacement = keyof typeof ADSENSE_SLOTS;
 export type AdRailPlacement = Extract<AdPlacement, "homeRailLeft" | "homeRailRight">;
 
+export const AD_RAIL_DISMISS_KEY = "owc:ad-rails-dismissed-until";
 export const AD_RAIL_DISMISS_MS = 24 * 60 * 60 * 1000;
 
 export function isAdRailDismissed(value: string | null, now: number): boolean {
@@ -72,10 +73,11 @@ export interface AdContext {
 }
 
 export function shouldLoadAds(ctx: AdContext): boolean {
+  const params = new URLSearchParams(ctx.search);
   return (
     !ctx.installedApp &&
     ctx.hostname === ctx.productionHostname &&
-    !new URLSearchParams(ctx.search).has("s") &&
+    params.get("from") !== "share" &&
     isAdEligiblePath(ctx.pathname)
   );
 }

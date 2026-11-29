@@ -4328,13 +4328,12 @@ export function OffWorkCountdown({
           backLabel={t("backToTimer")}
         />
       )}
-      {/* 左栏仅在首屏范围内吸附；Google 同时只允许一个吸附位。
-          右栏随页面滚动，并等桌面版下载邀请关闭后再加载。 */}
+      {/* 宽屏首屏左右各一个竖幅广告，打开页面不用滚动就能看到。两侧统一随页面
+          滚动，避免单侧吸附在展开卡片时错位（AdSense 也禁止两侧对称吸附）。
+          右栏等桌面版下载邀请退场后再加载，避免页面 UI 盖住广告。 */}
       {isWebPage && (
         <>
-          <div className="absolute inset-y-0 right-[calc(100%+3rem)] z-30 pt-[calc(50svh-300px)]">
-            <AdSenseUnit placement="homeRailLeft" className="sticky top-10" />
-          </div>
+          <AdSenseUnit placement="homeRailLeft" className="absolute right-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
           <AdSenseUnit placement="homeRailRight" avoidDesktopInvite className="absolute left-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
         </>
       )}

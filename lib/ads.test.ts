@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  AD_RAIL_DISMISS_MS, ADSENSE_SLOTS, ADSENSE_SRC,
+  AD_RAIL_DISMISS_KEY, AD_RAIL_DISMISS_MS, ADSENSE_SLOTS, ADSENSE_SRC,
   isAdEligiblePath, isAdRailDismissed, observeAdProximity, shouldLoadAds,
 } from "./ads";
 
@@ -37,8 +37,10 @@ describe("shouldLoadAds", () => {
     expect(shouldLoadAds({ ...base, hostname: "owc-git-x.vercel.app" })).toBe(false);
     expect(shouldLoadAds({ ...base, hostname: "localhost" })).toBe(false);
   });
-  it("does not load on shared shift URLs", () => {
+  it("skips shared shift links while keeping preset and calculator entries", () => {
     expect(shouldLoadAds({ ...base, pathname: "/en", search: "?s=0900-1800&from=share" })).toBe(false);
+    expect(shouldLoadAds({ ...base, pathname: "/en", search: "?s=0900-2100" })).toBe(true);
+    expect(shouldLoadAds({ ...base, pathname: "/en", search: "?s=0900-1800&from=calculator" })).toBe(true);
     expect(shouldLoadAds({ ...base, pathname: "/en", search: "?utm_source=share" })).toBe(true);
   });
   it("loads on the timer in a browser tab but not in the installed app", () => {
@@ -64,7 +66,8 @@ describe("ad placements", () => {
 });
 
 describe("rail dismissal", () => {
-  it("expires exactly 24 hours after dismissal", () => {
+  it("uses one shared key so closing either rail dismisses both for 24 hours", () => {
+    expect(AD_RAIL_DISMISS_KEY).toBe("owc:ad-rails-dismissed-until");
     const closedAt = Date.UTC(2026, 10, 29);
     const expiresAt = String(closedAt + AD_RAIL_DISMISS_MS);
     expect(isAdRailDismissed(expiresAt, closedAt + 86_399_999)).toBe(true);

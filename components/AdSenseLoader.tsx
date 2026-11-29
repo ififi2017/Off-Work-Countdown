@@ -28,7 +28,7 @@ export function adsAllowedHere(pathname: string): boolean {
     hostname: window.location.hostname,
     productionHostname: new URL(siteConfig.webAppUrl).hostname,
     installedApp: isInstalledApp(),
-    // A shared shift is carried in the URL. Keep it out of ad requests.
+    // Keep shared shift links (`from=share`) ad-free.
     search: window.location.search,
   });
 }
