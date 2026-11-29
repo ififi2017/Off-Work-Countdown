@@ -4333,8 +4333,8 @@ export function OffWorkCountdown({
           右栏等桌面版下载邀请退场后再加载，避免页面 UI 盖住广告。 */}
       {isWebPage && (
         <>
-          <AdSenseUnit placement="homeRailLeft" className="absolute right-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
-          <AdSenseUnit placement="homeRailRight" avoidDesktopInvite className="absolute left-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
+          <AdSenseUnit placement="homeRailLeft" closeLabel={t("close")} className="absolute right-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
+          <AdSenseUnit placement="homeRailRight" closeLabel={t("close")} avoidDesktopInvite className="absolute left-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
         </>
       )}
       </section>
