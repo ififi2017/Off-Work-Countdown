@@ -67,6 +67,15 @@ release gates. No rule, plan or script may depend on locally installed skills.
   never `/mini`, an installed PWA, Desktop, the extension or native apps.
   Google's own consent message covers the EEA/UK/CH; hours and salary are never
   passed to ads. Changing this needs the doneat.app privacy/FAQ/About copy.
+- The approved 2026-11-28 exception permits iOS/iPadOS to read HealthKit sleep
+  analysis: that one type, read-only, opt-in through the system permission
+  sheet. Figures read from Health are computed on-device at display time and
+  kept in memory only: never uploaded, persisted, cached, put in CloudKit
+  sync, backups, exports, reports, share cards, widgets or the Watch. Only the
+  sleep-source choice (Health or entered) and the hours the user typed may
+  sync and back up; adopting the average as a typed value is a one-time user
+  action. No other Health types, no writes, no health advice. Shipping
+  requires the published doneat.app privacy/FAQ copy before review.
 - Desktop networking is limited to updates, external links and user-triggered
   sharing. The automatic launch version check sends no account, salary or
   usage data; installer downloads require the user's request. A change to this
