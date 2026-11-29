@@ -45,20 +45,66 @@ export function decodeShift(raw: string | null | undefined): Shift | null {
   return { start, end };
 }
 
+/** Which share link opened the page. Only `share` and `reply` carry shifts. */
+export type ShareLandingSource = "share" | "reply" | "share-plan";
+
+export interface ShareUrlOptions {
+  /**
+   * A reply: the shift of the person the link goes back to. `s` is then the
+   * replier and the link says `from=reply`. Ignored unless it is a valid shift.
+   */
+  vs?: Shift;
+}
+
 // Build the promoted site URL with UTM params so shares are measurable in analytics.
 // 指向根路径而非某个语言：middleware 会把接收者带到他自己的语言版本。
 // 带上班次后，对方打开即可直接看到同一个倒计时，而不是一个空表单。
-export function buildShareUrl(medium: ShareMedium, shift?: Shift): string {
+// 链接里只有 s（和回传时的 vs）两组上下班时间，没有名字、心情或薪资。
+export function buildShareUrl(
+  medium: ShareMedium,
+  shift?: Shift,
+  options: ShareUrlOptions = {}
+): string {
   const url = new URL(siteConfig.webAppUrl);
   url.searchParams.set("utm_source", "share");
   url.searchParams.set("utm_medium", medium);
   url.searchParams.set("utm_campaign", "countdown");
   if (shift) {
     url.searchParams.set("s", encodeShift(shift));
-    url.searchParams.set("from", "share");
+    const vs = options.vs ? decodeShift(encodeShift(options.vs)) : null;
+    if (vs) url.searchParams.set("vs", encodeShift(vs));
+    url.searchParams.set("from", vs ? "reply" : "share");
   }
   return url.toString();
 }
+
+export type ShareLanding =
+  | { source: "share"; shift: Shift }
+  | { source: "reply"; shift: Shift; vs: Shift }
+  | { source: "share-plan" };
+
+/**
+ * Reads a share landing from the query string. Every value is untrusted: an
+ * invalid `s` is no landing, and a reply whose `vs` is invalid opens as an
+ * ordinary share of `s`.
+ */
+export function parseShareLanding(search: string): ShareLanding | null {
+  const params = new URLSearchParams(search);
+  const from = params.get("from");
+  if (from === "share-plan") return { source: "share-plan" };
+  if (from !== "share" && from !== "reply") return null;
+  const shift = decodeShift(params.get("s"));
+  if (!shift) return null;
+  const vs = from === "reply" ? decodeShift(params.get("vs")) : null;
+  return vs ? { source: "reply", shift, vs } : { source: "share", shift };
+}
+
+/** Every `from` value a share landing uses; these pages stay ad-free. */
+export const SHARE_LANDING_SOURCES: readonly ShareLandingSource[] = [
+  "share",
+  "reply",
+  "share-plan",
+];
 
 export const SHARE_IMAGE_FILENAME = "doneat.png";
 

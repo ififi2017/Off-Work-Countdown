@@ -7,6 +7,7 @@ import {
   SHARE_IMAGE_FILENAME,
   encodeShift,
   decodeShift,
+  parseShareLanding,
   type SharePlatform,
 } from "./share";
 import { moods, defaultMood, getMood } from "./moods";
@@ -94,6 +95,46 @@ describe("buildShareUrl with a shift", () => {
     for (const leak of ["salary", "amount", "monthly", "daily", "earn"]) {
       expect(url.toLowerCase()).not.toContain(leak);
     }
+  });
+});
+
+describe("reply links", () => {
+  const theirs = { start: "09:00", end: "18:00" };
+  const mine = { start: "09:00", end: "18:30" };
+
+  it("round-trips s and vs through a reply link", () => {
+    const url = new URL(buildShareUrl("text", mine, { vs: theirs }));
+    expect(url.searchParams.get("s")).toBe("0900-1830");
+    expect(url.searchParams.get("vs")).toBe("0900-1800");
+    expect(url.searchParams.get("from")).toBe("reply");
+    expect(parseShareLanding(url.search)).toEqual({ source: "reply", shift: mine, vs: theirs });
+  });
+
+  it("carries nothing but the two shifts", () => {
+    const url = new URL(buildShareUrl("image", mine, { vs: theirs }));
+    const keys = [...url.searchParams.keys()].filter((k) => !k.startsWith("utm_"));
+    expect(keys.sort()).toEqual(["from", "s", "vs"]);
+  });
+
+  it("ignores an invalid vs, both when building and when opening", () => {
+    const built = new URL(buildShareUrl("text", mine, { vs: { start: "09:00", end: "09:00" } }));
+    expect(built.searchParams.has("vs")).toBe(false);
+    expect(built.searchParams.get("from")).toBe("share");
+    expect(parseShareLanding("?s=0900-1830&vs=2500-1800&from=reply")).toEqual({ source: "share", shift: mine });
+    expect(parseShareLanding("?s=0900-1830&from=reply")).toEqual({ source: "share", shift: mine });
+  });
+
+  it("keeps s and vs when both are the same shift", () => {
+    const url = new URL(buildShareUrl("text", theirs, { vs: theirs }));
+    expect(url.searchParams.get("s")).toBe(url.searchParams.get("vs"));
+    expect(parseShareLanding(url.search)).toEqual({ source: "reply", shift: theirs, vs: theirs });
+  });
+
+  it("opens a plan link without any shift and rejects unmarked or invalid links", () => {
+    expect(parseShareLanding("?from=share-plan")).toEqual({ source: "share-plan" });
+    expect(parseShareLanding("?s=0900-1800")).toBeNull();
+    expect(parseShareLanding("?s=0900-1800&from=calculator")).toBeNull();
+    expect(parseShareLanding("?s=bad&from=share")).toBeNull();
   });
 });
 

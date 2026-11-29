@@ -304,3 +304,190 @@ export async function generateShareImage(
     height: L.h,
   };
 }
+
+// ---------------------------------------------------------------------------
+// 回传用的两格比较卡（1080×1350）。奶油底、梅紫字、橘色水位，与分享落地页
+// 同一套 4.0 配色。只画两个下班时间和剩余时间，不画薪资、名字或班次以外的东西。
+
+export interface CompareImageTile {
+  label: string;
+  /** "2:18" */
+  time: string;
+  /** "Off at 18:00" */
+  caption: string;
+  /** 0–100 */
+  progress: number;
+}
+
+export interface CompareImageOptions {
+  headline: string;
+  /** Mood emoji drawn after the headline, from the bundled PNG set. */
+  mood: Mood;
+  /** Left to right in reading order: the other person first, then me. */
+  tiles: [CompareImageTile, CompareImageTile];
+  footer: string;
+  url: string;
+  rtl?: boolean;
+}
+
+const CREAM = "#FFF1D8";
+const PLUM = "#2B1935";
+const WATER = "#F97316";
+const MARK_ORANGE = "#F45A1E";
+
+/** The DoneAt mark (1024 viewBox), drawn with Path2D so it stays crisp. */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 1024, size / 1024);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = MARK_ORANGE;
+  ctx.lineWidth = 110;
+  ctx.stroke(new Path2D("M415 793.8A298 298 0 1 1 804.5 568.9"));
+  ctx.strokeStyle = PLUM;
+  ctx.lineWidth = 88;
+  ctx.stroke(new Path2D("M512 347V512l61 105.7"));
+  ctx.fillStyle = MARK_ORANGE;
+  ctx.beginPath();
+  ctx.arc(664.5, 776.1, 86, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Splits into at most two lines, shrinking the font until it fits. */
+function wrapTwoLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  startPx: number,
+  minPx: number,
+  weight: string
+): { size: number; lines: string[] } {
+  const spaced = /\s/.test(text.trim());
+  const tokens = spaced ? text.trim().split(/\s+/) : Array.from(text);
+  const joiner = spaced ? " " : "";
+  for (let size = startPx; size >= minPx; size -= 4) {
+    ctx.font = `${weight} ${size}px ${SANS}`;
+    const lines: string[] = [];
+    let line = "";
+    for (const token of tokens) {
+      const next = line ? line + joiner + token : token;
+      if (ctx.measureText(next).width <= maxWidth || !line) line = next;
+      else {
+        lines.push(line);
+        line = token;
+      }
+    }
+    if (line) lines.push(line);
+    if (lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= maxWidth)) {
+      return { size, lines };
+    }
+  }
+  ctx.font = `${weight} ${minPx}px ${SANS}`;
+  return { size: minPx, lines: [text] };
+}
+
+export async function generateCompareImage(opts: CompareImageOptions): Promise<ShareImageResult> {
+  const W = 1080;
+  const H = 1350;
+  const dpr = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("2D canvas context unavailable");
+  ctx.scale(dpr, dpr);
+  try {
+    await document.fonts?.ready;
+  } catch {
+    // system fonts
+  }
+  const emojiImg = await loadImage(`/emoji/${opts.mood.code}.png`).catch(() => null);
+  const rtl = Boolean(opts.rtl);
+  // Mirror a box's x for right-to-left layouts.
+  const mx = (x: number, w = 0) => (rtl ? W - x - w : x);
+  const pad = 72;
+
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(0, 0, W, H);
+
+  // Brand: mark + name.
+  const markSize = 92;
+  drawMark(ctx, mx(pad, markSize), pad, markSize);
+  ctx.fillStyle = PLUM;
+  ctx.textBaseline = "middle";
+  ctx.font = `800 56px ${SANS}`;
+  ctx.textAlign = rtl ? "right" : "left";
+  ctx.fillText("DoneAt", rtl ? W - pad - markSize - 24 : pad + markSize + 24, pad + markSize / 2);
+
+  // Headline + emoji.
+  const emojiSize = 104;
+  const headMax = W - pad * 2 - emojiSize - 20;
+  const head = wrapTwoLines(ctx, opts.headline, headMax, 100, 60, "900");
+  ctx.font = `900 ${head.size}px ${SANS}`;
+  ctx.textBaseline = "alphabetic";
+  const lineH = head.size * 1.18;
+  const headTop = 250;
+  head.lines.forEach((line, i) => {
+    ctx.fillText(line, rtl ? W - pad : pad, headTop + head.size + i * lineH);
+  });
+  const lastLine = head.lines[head.lines.length - 1] ?? "";
+  const lastW = ctx.measureText(lastLine).width;
+  const emojiY = headTop + head.size + (head.lines.length - 1) * lineH - head.size * 0.82;
+  const emojiX = rtl ? W - pad - lastW - 20 - emojiSize : pad + lastW + 20;
+  if (emojiImg) {
+    ctx.drawImage(emojiImg, emojiX, emojiY, emojiSize, emojiSize);
+  } else {
+    ctx.font = `${emojiSize * 0.86}px ${EMOJI_FONT}`;
+    ctx.fillText(opts.mood.emoji, emojiX, emojiY + emojiSize * 0.86);
+  }
+
+  // Two tiles.
+  const tilesTop = 540;
+  const gap = 40;
+  const tileW = (W - pad * 2 - gap) / 2;
+  const tileH = 560;
+  const radius = 56;
+  const border = 8;
+  opts.tiles.forEach((tile, i) => {
+    const x = mx(pad + i * (tileW + gap), tileW);
+    ctx.save();
+    roundRectPath(ctx, x, tilesTop, tileW, tileH, radius);
+    ctx.clip();
+    const level = Math.max(0, Math.min(100, tile.progress)) / 100;
+    ctx.fillStyle = WATER;
+    ctx.fillRect(x, tilesTop + tileH * (1 - level), tileW, tileH * level);
+    ctx.restore();
+    roundRectPath(ctx, x + border / 2, tilesTop + border / 2, tileW - border, tileH - border, radius - border / 2);
+    ctx.lineWidth = border;
+    ctx.strokeStyle = PLUM;
+    ctx.stroke();
+
+    ctx.fillStyle = PLUM;
+    ctx.textAlign = rtl ? "right" : "left";
+    const tx = rtl ? x + tileW - 44 : x + 44;
+    ctx.textBaseline = "top";
+    ctx.font = `700 50px ${SANS}`;
+    ctx.fillText(tile.label, tx, tilesTop + 36, tileW - 88);
+    ctx.textBaseline = "alphabetic";
+    const size = fitFontSize(ctx, tile.time, tileW - 88, 112, "800");
+    ctx.font = `800 ${size}px ${SANS}`;
+    ctx.fillText(tile.time, tx, tilesTop + tileH - 44, tileW - 88);
+    ctx.textBaseline = "top";
+    ctx.font = `700 46px ${SANS}`;
+    ctx.fillText(tile.caption, rtl ? x + tileW - 8 : x + 8, tilesTop + tileH + 26, tileW - 16);
+  });
+
+  // Footer.
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `700 44px ${SANS}`;
+  ctx.fillStyle = PLUM;
+  ctx.textAlign = rtl ? "right" : "left";
+  ctx.fillText(opts.footer, rtl ? W - pad : pad, H - pad);
+  ctx.textAlign = rtl ? "left" : "right";
+  ctx.fillText(formatShareDisplayUrl(opts.url), rtl ? pad : W - pad, H - pad);
+
+  const blob = await canvasToBlob(canvas);
+  return { blob, objectUrl: URL.createObjectURL(blob), width: W, height: H };
+}

@@ -20,7 +20,7 @@ describe("isAdEligiblePath", () => {
     }
   });
   it("skips the redirecting root and the mini timer", () => {
-    for (const p of ["/", "/en/mini", "/zh-CN/mini"]) {
+    for (const p of ["/", "/en/mini", "/zh-CN/mini", "/en/get"]) {
       expect(isAdEligiblePath(p)).toBe(false);
     }
   });
@@ -39,6 +39,8 @@ describe("shouldLoadAds", () => {
   });
   it("skips shared shift links while keeping preset and calculator entries", () => {
     expect(shouldLoadAds({ ...base, pathname: "/en", search: "?s=0900-1800&from=share" })).toBe(false);
+    expect(shouldLoadAds({ ...base, pathname: "/en", search: "?s=0900-1830&vs=0900-1800&from=reply" })).toBe(false);
+    expect(shouldLoadAds({ ...base, pathname: "/en", search: "?from=share-plan" })).toBe(false);
     expect(shouldLoadAds({ ...base, pathname: "/en", search: "?s=0900-2100" })).toBe(true);
     expect(shouldLoadAds({ ...base, pathname: "/en", search: "?s=0900-1800&from=calculator" })).toBe(true);
     expect(shouldLoadAds({ ...base, pathname: "/en", search: "?utm_source=share" })).toBe(true);

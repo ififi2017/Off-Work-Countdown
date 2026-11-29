@@ -1,3 +1,5 @@
+import { SHARE_LANDING_SOURCES } from "./share";
+
 // Google AdSense for the browser site only. The installed PWA, the Desktop
 // shell, the Chrome extension and the native apps never load it: the loader
 // lives behind IS_WEB_BUILD and bails out when the page runs as an installed
@@ -60,7 +62,8 @@ export function observeAdProximity(
  */
 export function isAdEligiblePath(pathname: string): boolean {
   const segments = pathname.split("/").filter(Boolean);
-  return segments.length >= 1 && segments[1] !== "mini";
+  // `/{lang}/get` only forwards a scanned code to the right app store.
+  return segments.length >= 1 && segments[1] !== "mini" && segments[1] !== "get";
 }
 
 export interface AdContext {
@@ -72,12 +75,19 @@ export interface AdContext {
   search?: string;
 }
 
+/**
+ * Share landings (`from=share`, `reply`, `share-plan`) stay ad-free, so no ad
+ * or anchor bar sits between the comparison, the download area and their
+ * buttons.
+ */
+const AD_FREE_FROM = new Set<string>(SHARE_LANDING_SOURCES);
+
 export function shouldLoadAds(ctx: AdContext): boolean {
   const params = new URLSearchParams(ctx.search);
   return (
     !ctx.installedApp &&
     ctx.hostname === ctx.productionHostname &&
-    params.get("from") !== "share" &&
+    !AD_FREE_FROM.has(params.get("from") ?? "") &&
     isAdEligiblePath(ctx.pathname)
   );
 }

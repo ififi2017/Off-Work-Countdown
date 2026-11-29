@@ -3,6 +3,7 @@ import { siteConfig } from "@/config/site";
 import { locales } from "@/i18n-config";
 import { presetLocales } from "@/lib/content-locales";
 import {
+  appStoreCampaignUrl,
   officialHomeUrl,
   officialPageUrl,
   webAppAlternates,
@@ -45,5 +46,14 @@ describe("site URLs", () => {
     expect(preset["zh-CN"]).toBe("https://off.rainif.com/zh-CN/996");
     expect(preset["ja"]).toBe("https://off.rainif.com/ja/996");
     expect(preset["x-default"]).toBe("https://off.rainif.com/en/996");
+  });
+
+  it("tags App Store links from share landings with only a campaign", () => {
+    for (const ct of ["share-landing", "share-reply", "share-plan"] as const) {
+      const url = new URL(appStoreCampaignUrl(ct));
+      expect(url.origin + url.pathname).toBe("https://apps.apple.com/app/id6802803318");
+      expect(url.searchParams.get("ct")).toBe(ct);
+      expect(url.searchParams.has("s")).toBe(false);
+    }
   });
 });

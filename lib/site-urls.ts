@@ -62,3 +62,24 @@ export function webAppAlternates(
 export function officialDownloadUrlFromWeb(lang: string): string {
   return `${officialPageUrl(lang, "download")}?from=web`;
 }
+
+/**
+ * App Store provider token for campaign links. App Store Connect issues it;
+ * empty until it is filled in, and an empty token is left out of the link.
+ */
+export const APP_STORE_PROVIDER_TOKEN = "";
+
+/** The campaign a share landing's App Store link reports in App Analytics. */
+export type AppStoreShareCampaign = "share-landing" | "share-reply" | "share-plan";
+
+/**
+ * App Store product page with an App Analytics campaign (`ct`). The link
+ * carries only the campaign name, never shift, salary or visitor data.
+ */
+export function appStoreCampaignUrl(campaign: AppStoreShareCampaign): string {
+  const url = new URL(`https://apps.apple.com/app/id${siteConfig.appStoreId}`);
+  if (APP_STORE_PROVIDER_TOKEN) url.searchParams.set("pt", APP_STORE_PROVIDER_TOKEN);
+  url.searchParams.set("ct", campaign);
+  url.searchParams.set("mt", "8");
+  return url.toString();
+}

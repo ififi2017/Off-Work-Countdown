@@ -33,7 +33,12 @@ import {
   type SharePlatform,
   type Shift,
 } from "@/lib/share";
-import { generateShareImage, type ShareFormat } from "@/lib/shareImage";
+import {
+  generateCompareImage,
+  generateShareImage,
+  type CompareImageTile,
+  type ShareFormat,
+} from "@/lib/shareImage";
 import { siteConfig } from "@/config/site";
 import { track as trackAggregate } from "@/lib/track";
 
@@ -45,6 +50,27 @@ interface ShareDialogProps {
   isOff: boolean;
   shift: Shift;
   desktop?: boolean;
+  /**
+   * Replying from a share landing: the image becomes the two-tile comparison
+   * card and the link carries the other person's shift as `vs`.
+   */
+  reply?: ShareReply;
+}
+
+export interface ShareReply {
+  /** The shift being replied to; `shift` is the replier's own. */
+  vs: Shift;
+  /** One line with the result, e.g. "I'm off at 18:30, 30 min after you". */
+  message: string;
+  /** The card's headline, e.g. "I'm off 30 min after you". */
+  headline: string;
+  tiles: [CompareImageTile, CompareImageTile];
+  footer: string;
+  rtl?: boolean;
+  /** Mood the card starts with; the visitor can still pick another. */
+  moodId: string;
+  /** Dialog title, e.g. "Send it back". */
+  title: string;
 }
 
 const MOOD_STORAGE_KEY = "shareMood";
@@ -75,6 +101,7 @@ export function ShareDialog({
   isOff,
   shift,
   desktop = false,
+  reply,
 }: ShareDialogProps) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<"image" | "text">("image");
@@ -98,9 +125,16 @@ export function ShareDialog({
   timeLeftRef.current = timeLeft;
   const progressRef = useRef(progress);
   progressRef.current = progress;
+  const replyRef = useRef(reply);
+  replyRef.current = reply;
+  const replyVs = reply ? `${reply.vs.start}-${reply.vs.end}` : "";
 
-  // Restore last-used mood.
+  // Restore last-used mood. A reply starts from a mood that fits its result.
   useEffect(() => {
+    if (replyRef.current) {
+      setMoodId(getMood(replyRef.current.moodId).id);
+      return;
+    }
     try {
       const saved = localStorage.getItem(MOOD_STORAGE_KEY);
       if (saved) setMoodId(getMood(saved).id);
@@ -112,12 +146,14 @@ export function ShareDialog({
   // Share text (with URL) for copy / native share, and the message-only variant
   // (emoji + line, no URL) for platform intent builders that append the URL.
   const shareUrl = useMemo(
-    () => buildShareUrl("text", shift),
-    [shift.start, shift.end] // eslint-disable-line react-hooks/exhaustive-deps
+    () => buildShareUrl("text", shift, { vs: replyRef.current?.vs }),
+    [shift.start, shift.end, replyVs] // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const message = isOff
-    ? t("shareOffWorkText")
-    : t("shareText", { time: timeLeft });
+  const message = reply
+    ? reply.message
+    : isOff
+      ? t("shareOffWorkText")
+      : t("shareText", { time: timeLeft });
   const textWithEmoji = `${mood.emoji} ${message}`;
   const fullText = buildShareText({ emoji: mood.emoji, message, url: shareUrl });
 
@@ -129,7 +165,17 @@ export function ShareDialog({
     // doesn't flash empty or change height when switching mood/format.
     setImg((prev) => ({ ...prev, loading: true, error: false }));
 
-    generateShareImage({
+    const replying = replyRef.current;
+    (replying
+      ? generateCompareImage({
+          headline: replying.headline,
+          mood,
+          tiles: replying.tiles,
+          footer: replying.footer,
+          url: buildShareUrl("image", shift, { vs: replying.vs }),
+          rtl: replying.rtl,
+        })
+      : generateShareImage({
       timeLeft: isOff ? t("offWorkTime") : timeLeftRef.current,
       headline: isOff ? "" : t("shareImageHeadline"),
       siteName,
@@ -138,7 +184,7 @@ export function ShareDialog({
       format,
       progress: progressRef.current,
       logoSrc: "/icon-512x512.png",
-    })
+    }))
       .then((res) => {
         if (cancelled) {
           URL.revokeObjectURL(res.objectUrl);
@@ -158,7 +204,7 @@ export function ShareDialog({
     // Intentionally excludes timeLeft/progress (read via refs) so the per-second
     // countdown tick does not regenerate the image.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, tab, moodId, format, isOff, shift.start, shift.end]);
+  }, [open, tab, moodId, format, isOff, shift.start, shift.end, replyVs, reply?.headline]);
 
   // Revoke the object URL on unmount.
   useEffect(() => () => {
@@ -284,7 +330,7 @@ export function ShareDialog({
           <div className="px-6 pt-6">
             <DialogHeader className="space-y-0 text-start sm:text-start">
               <DialogTitle className="pe-8 text-lg font-semibold tracking-tight">
-                {t("shareTitle")}
+                {reply ? reply.title : t("shareTitle")}
               </DialogTitle>
               <DialogDescription className="sr-only">
                 {t("shareTitle")}
@@ -329,8 +375,8 @@ export function ShareDialog({
                       src={img.url}
                       alt={t("shareTitle")}
                       // 图往上让出底部版式切换的位置，两者不重叠。
-                      className={`-mt-9 w-auto rounded-xl shadow-[0_18px_40px_-16px_rgba(15,23,42,0.45)] transition-opacity duration-200 ${
-                        format === "story" ? "max-h-[72%]" : "max-h-[66%]"
+                      className={`${reply ? "" : "-mt-9 "}w-auto rounded-xl shadow-[0_18px_40px_-16px_rgba(15,23,42,0.45)] transition-opacity duration-200 ${
+                        reply ? "max-h-[84%]" : format === "story" ? "max-h-[72%]" : "max-h-[66%]"
                       } ${img.loading ? "opacity-60" : "opacity-100"}`}
                     />
                   )}
@@ -340,8 +386,8 @@ export function ShareDialog({
                   {!img.url && !img.loading && (
                     <span className="text-sm text-gray-400">—</span>
                   )}
-                  {/* 版式切换贴在预览台底部，改的就是它上面这张图。 */}
-                  <div className="absolute inset-x-0 bottom-3 flex justify-center">
+                  {/* 版式切换贴在预览台底部，改的就是它上面这张图。回传卡只有一种版式。 */}
+                  {!reply && <div className="absolute inset-x-0 bottom-3 flex justify-center">
                     <div className="inline-flex gap-0.5 rounded-full bg-white/85 p-0.5 shadow-sm ring-1 ring-black/[0.05] backdrop-blur-md dark:bg-gray-900/80 dark:ring-white/[0.08]">
                       {(["square", "story"] as ShareFormat[]).map((f) => (
                         <button
@@ -359,7 +405,7 @@ export function ShareDialog({
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </div>}
                 </>
               ) : (
                 // 文字预览做成一条将要发出去的消息，而不是一个只读输入框。

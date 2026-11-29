@@ -96,6 +96,13 @@ const nextConfig = {
           resolve(__dirname, 'lib/ad-components-stub.ts')
         )
       );
+      // The share landing (from=share / reply / share-plan) is Web-only.
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /(?:^@\/|[\\/])components[\\/]ShareLanding(?:\.tsx)?$/,
+          resolve(__dirname, 'lib/share-landing-stub.ts')
+        )
+      );
     }
     // 商店版不含更新器与重启插件：把整层桌面更新适配器替掉，不能只 alias
     // plugin-updater。否则调用方里的 downloadAndInstall 等代码仍会留在 chunk 中。
