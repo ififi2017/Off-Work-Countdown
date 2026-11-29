@@ -251,7 +251,7 @@ describe("lifetime gross income", () => {
     }).projectedGross).toBeCloseTo(1_200_000, 8);
   });
 
-  it("applies a fixed income ratio from the chosen age", () => {
+  it("eases income down from the chosen age to the share at retirement", () => {
     const result = projectLifetimeGrossIncome({
       asOf: "2030-01-01",
       retirementOn: "2040-01-01",
@@ -259,11 +259,32 @@ describe("lifetime gross income", () => {
       currentSalary: { salaryAmount: 120_000, salaryCadence: "yearly" },
       futureIncomeDecline: { startsOn: "2035-01-01", retirementRatio: 0.6 },
     });
-    // Five years at 100%, then five years at 60%.
-    expect(Math.abs(result.projectedGross - 960_000)).toBeLessThan(100);
+    // Five years at 100%, then five years falling from 100% to 60%: 80% on average.
+    expect(Math.abs(result.projectedGross - 1_080_000)).toBeLessThan(100);
   });
 
-  it("applies the fixed ratio immediately when the start age has passed", () => {
+  it("is a straight line: each year of the decline earns less than the one before", () => {
+    const year = (from: string, to: string) => projectLifetimeGrossIncome({
+      asOf: from,
+      retirementOn: "2040-01-01",
+      periods: [],
+      currentSalary: { startsOn: from, salaryAmount: 120_000, salaryCadence: "yearly" },
+      futureIncomeDecline: { startsOn: "2035-01-01", retirementRatio: 0.5 },
+    }).projectedGross - projectLifetimeGrossIncome({
+      asOf: to,
+      retirementOn: "2040-01-01",
+      periods: [],
+      currentSalary: { startsOn: to, salaryAmount: 120_000, salaryCadence: "yearly" },
+      futureIncomeDecline: { startsOn: "2035-01-01", retirementRatio: 0.5 },
+    }).projectedGross;
+    const years = ["2035", "2036", "2037", "2038", "2039", "2040"].map(value => `${value}-01-01`);
+    const earned = years.slice(0, -1).map((from, index) => year(from, years[index + 1]));
+    // 95%, 85%, 75%, 65%, 55% of a year's salary.
+    [0.95, 0.85, 0.75, 0.65, 0.55].forEach((share, index) =>
+      expect(Math.abs(earned[index] - 120_000 * share)).toBeLessThan(200));
+  });
+
+  it("continues the decline from where it has reached when the start age has passed", () => {
     const result = projectLifetimeGrossIncome({
       asOf: "2035-01-01",
       retirementOn: "2040-01-01",
@@ -277,10 +298,12 @@ describe("lifetime gross income", () => {
       futureIncomeDecline: { startsOn: "2032-01-01", retirementRatio: 0.6 },
     });
     expect(result.historicalGross).toBe(600_000);
-    expect(Math.abs(result.projectedGross - 360_000)).toBeLessThan(100);
+    // Three of the decline's eight years are behind: the share now is 85%,
+    // falling to 60%; 72.5% on average over the last five years.
+    expect(Math.abs(result.projectedGross - 435_000)).toBeLessThan(100);
   });
 
-  it("keeps gaps and history untouched when future income is zero", () => {
+  it("keeps gaps and history untouched when income falls to zero", () => {
     const result = projectLifetimeGrossIncome({
       asOf: "2030-01-01",
       retirementOn: "2040-01-01",
@@ -298,8 +321,9 @@ describe("lifetime gross income", () => {
       futureIncomeDecline: { startsOn: "2030-01-01", retirementRatio: 0 },
     });
     expect(result.historicalGross).toBe(300_000);
-    expect(result.projectedGross).toBe(0);
-    expect(result.totalGross).toBe(300_000);
+    // The job starts halfway down the line: 50% falling to nothing, a quarter on average.
+    expect(Math.abs(result.projectedGross - 150_000)).toBeLessThan(100);
+    expect(result.totalGross).toBe(result.historicalGross + result.projectedGross);
 
     const retired = projectLifetimeGrossIncome({
       asOf: "2040-01-01",
