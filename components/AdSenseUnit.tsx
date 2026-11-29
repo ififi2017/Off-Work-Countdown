@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { useTranslation } from "react-i18next";
 import {
   AD_CLOSED_EVENT, AD_RAIL_DISMISS_KEY, AD_RAIL_DISMISS_MS, ADSENSE_CLIENT_ID, ADSENSE_SLOTS,
   isAdRailDismissed, observeAdProximity, type AdPlacement, type AdRailPlacement,
@@ -40,12 +39,15 @@ export function AdSenseUnit({
   className = "",
   lazy = placement === "homeBelowFold",
   avoidDesktopInvite = false,
+  closeLabel = "Close",
 }: {
   placement: AdPlacement;
   className?: string;
   lazy?: boolean;
   /** The bottom-right desktop invite would cover this rail: load after it closes. */
   avoidDesktopInvite?: boolean;
+  /** Localized accessible label for the rail close button (rails live inside I18nProvider). */
+  closeLabel?: string;
 }) {
   const pathname = usePathname();
   const isRail = placement === "homeRailLeft" || placement === "homeRailRight";
@@ -53,7 +55,6 @@ export function AdSenseUnit({
   const [enabled, setEnabled] = useState(false);
   const [railWidth, setRailWidth] = useState<160 | 300 | null>(null);
   const [closed, setClosed] = useState(false);
-  const { t } = useTranslation();
   const ins = useRef<HTMLModElement>(null);
   const requested = useRef<HTMLModElement | null>(null);
   const marker = useRef<HTMLDivElement>(null);
@@ -160,8 +161,8 @@ export function AdSenseUnit({
             }
             window.dispatchEvent(new CustomEvent(AD_CLOSED_EVENT, { detail: placement }));
           }}
-          aria-label={t("close")}
-          title={t("close")}
+          aria-label={closeLabel}
+          title={closeLabel}
           className="absolute -top-8 end-0 hidden h-6 w-6 place-items-center rounded-full text-gray-400 transition-colors hover:bg-black/5 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-gray-200"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
