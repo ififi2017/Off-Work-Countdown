@@ -24,7 +24,7 @@ describe("locale middleware invocation boundary", () => {
     expect(matches(`https://off.rainif.com/${locale}/996?s=0900-1800`)).toBe(false);
   });
 
-  it.each(["/og/share?s=0900-1800", "/api/e", "/_next/static/a.js", "/_next/image?url=x", "/static/a", "/licenses/LICENSE", "/showcase/demo.MP4", "/fonts/GeistVF.woff", "/icon-maskable-512x512.png", "/manifest.json?lang=de", "/locales/en/translation.json", "/ads.txt", "/sitemap-0.xml"])(
+  it.each(["/.well-known/apple-app-site-association", "/og/share?s=0900-1800", "/api/e", "/_next/static/a.js", "/_next/image?url=x", "/static/a", "/licenses/LICENSE", "/showcase/demo.MP4", "/fonts/GeistVF.woff", "/icon-maskable-512x512.png", "/manifest.json?lang=de", "/locales/en/translation.json", "/ads.txt", "/sitemap-0.xml"])(
     "does not invoke middleware for resource %s", (path) => {
       expect(matches(`https://off.rainif.com${path}`)).toBe(false);
     }
@@ -78,6 +78,19 @@ describe("shared link previews", () => {
     for (const q of ["?s=2500-1800&from=share", "?s=0900-1800", "?s=0900-1800&from=calculator"]) {
       const response = middleware(new NextRequest(`https://off.rainif.com/ja${q}`));
       expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+    }
+  });
+});
+
+describe("site association file", () => {
+  it("is served as-is: no locale redirect for /.well-known/", () => {
+    for (const path of ["/.well-known/apple-app-site-association", "/.well-known/assetlinks.json"]) {
+      const response = middleware(new NextRequest(`https://off.rainif.com${path}`, {
+        headers: { "accept-language": "zh-CN" },
+      }));
+      expect(response.status).not.toBe(307);
+      expect(response.headers.get("location")).toBeNull();
       expect(response.headers.get("x-middleware-next")).toBe("1");
     }
   });

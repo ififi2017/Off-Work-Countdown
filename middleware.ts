@@ -66,6 +66,9 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/og/") ||
+    // Apple fetches /.well-known/apple-app-site-association directly and
+    // treats a redirect as "no association": never add a locale here.
+    pathname.startsWith("/.well-known/") ||
     pathname.startsWith("/static") ||
     pathname === "/favicon.ico" ||
     pathname === "/manifest.json" ||
@@ -123,7 +126,7 @@ export const config = {
     // inside middleware still consumes Active CPU, even for a cached page.
     // Keep locales literal: Next statically analyses matcher at build time.
     // middleware.test.ts checks every supported locale so this cannot drift.
-    "/((?!api|og/|_next|static|favicon.ico|manifest.json|sw.js|workbox-[^/]+|locales|licenses/|emoji|robots.txt|sitemap.xml|llms.txt|baidu_verify_codeva-SXZydSeYe0.html|(?:en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)(?:/|$)|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!api|og/|\\.well-known/|_next|static|favicon.ico|manifest.json|sw.js|workbox-[^/]+|locales|licenses/|emoji|robots.txt|sitemap.xml|llms.txt|baidu_verify_codeva-SXZydSeYe0.html|(?:en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)(?:/|$)|.*\\.[a-zA-Z0-9]+$).*)",
     // Shared countdown links only: the locale root with a shift. Other locale
     // pages still skip middleware entirely.
     {
