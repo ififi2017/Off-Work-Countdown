@@ -150,8 +150,39 @@ def load_china(source: Path, predictions: dict | None = None) -> tuple[list, lis
     return sorted(rows), estimated_years
 
 
+def load_china_statutory(lock: dict, rows: list) -> list[int]:
+    """Dates the State Council regulation itself names as holidays.
+
+    A holiday notice also moves weekend rest days next to them; only the
+    regulation's own dates are statutory (Labour Law Article 44, 300%). The
+    list is a reviewed, hash-locked local source, never derived from names.
+    """
+    entry = lock.get("chinaStatutoryHolidays")
+    if not entry:
+        return []
+    path = ROOT / entry["path"]
+    if sha256(path) != entry["sha256"]:
+        raise ValueError(f"China statutory holidays {path} do not match source lock")
+    payload = json.loads(path.read_text())
+    if payload.get("version") != entry["version"] or payload.get("status") != "reviewed-from-regulation":
+        raise ValueError("China statutory holiday metadata is invalid")
+    off_days = {row[0] for row in rows if row[1] == 0}
+    years = {row[0] // 10000 for row in rows}
+    if {int(year) for year in payload["years"]} != years:
+        raise ValueError("China statutory holidays must cover exactly the covered years")
+    statutory = []
+    for year, dates in sorted(payload["years"].items()):
+        if dates != sorted(set(dates)) or any(value // 10000 != int(year) for value in dates):
+            raise ValueError(f"China statutory holidays {year} are unsorted or outside their year")
+        if not set(dates) <= off_days:
+            raise ValueError(f"China statutory holidays {year} include a day that is not a day off")
+        statutory.extend(dates)
+    return statutory
+
+
 def compact(regions, dataset_version: str, estimated_years: dict | None = None,
-            base_dataset_version: str | None = None) -> dict:
+            base_dataset_version: str | None = None,
+            statutory_days: dict | None = None) -> dict:
     names = []
     name_indexes = {}
     output_regions = {}
@@ -175,6 +206,10 @@ def compact(regions, dataset_version: str, estimated_years: dict | None = None,
         }
         if estimated_years and estimated_years.get(code):
             output_regions[code]["estimatedYears"] = sorted(estimated_years[code])
+        # Optional and additive: a region without the list has no moved rest
+        # days, so every day off in it is a statutory holiday.
+        if statutory_days and statutory_days.get(code):
+            output_regions[code]["statutoryDays"] = sorted(statutory_days[code])
         if code == "CN" and set(years) != set(range(min(years), max(years) + 1)):
             raise ValueError("China coverage contains an unavailable year")
         if code != "CN" and years and (min(years) < 2020 or max(years) > 2035):
@@ -216,7 +251,8 @@ def main() -> None:
         regions = load_global_regions(holidays)
         regions["CN"], estimated_years = load_china(args.holiday_cn, predictions)
         payload = compact(regions, lock["datasetVersion"], {"CN": estimated_years},
-                          lock.get("baseDatasetVersion"))
+                          lock.get("baseDatasetVersion"),
+                          {"CN": load_china_statutory(lock, regions["CN"])})
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"Wrote {len(payload['regions'])} regions and {len(payload['names'])} names to {args.output}")

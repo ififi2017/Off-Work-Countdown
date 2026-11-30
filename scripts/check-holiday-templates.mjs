@@ -78,6 +78,26 @@ for (const [code, region] of Object.entries(data.regions)) {
     previous = row[0];
   }
 }
+// Statutory holidays: an optional, additive list. A region without it has no
+// rest days moved next to a holiday, so every day off there is statutory.
+const statutoryLock = lock.chinaStatutoryHolidays;
+const statutoryBytes = await readFile(new URL(statutoryLock.path, root));
+if (createHash("sha256").update(statutoryBytes).digest("hex") !== statutoryLock.sha256) fail(`${statutoryLock.path} differs from its locked source`);
+const statutorySource = JSON.parse(statutoryBytes);
+if (statutorySource.version !== statutoryLock.version || statutorySource.status !== "reviewed-from-regulation") fail("China statutory holidays are not the reviewed source");
+for (const [code, region] of Object.entries(data.regions)) {
+  if (region.statutoryDays === undefined) continue;
+  if (code !== "CN") fail(`${code} must not list statutory days: it has no moved rest days`);
+  const offDays = new Set(region.days.filter((row) => row[1] === 0).map((row) => row[0]));
+  if (!Array.isArray(region.statutoryDays) || region.statutoryDays.some((date, index) =>
+    !Number.isInteger(date) || !offDays.has(date) || (index && date <= region.statutoryDays[index - 1]))) {
+    fail("China statutory days must be sorted days off");
+  }
+  if (JSON.stringify(region.statutoryDays) !== JSON.stringify(Object.values(statutorySource.years).flat())) fail("China statutory days differ from the reviewed source");
+  const years = new Set(region.days.map((row) => Math.trunc(row[0] / 10000)));
+  if (JSON.stringify(Object.keys(statutorySource.years).map(Number)) !== JSON.stringify([...years].sort())) fail("China statutory days must cover every covered year");
+}
+if (!data.regions.CN.statutoryDays?.length) fail("China has no statutory holiday list");
 if (!data.regions.CN.days.some((row) => row[1] === 1)) fail("China has no makeup working days");
 if (Object.entries(data.regions).some(([code, region]) => code !== "CN" && region.days.some((row) => row[1] === 1))) {
   fail("only China announcements or reviewed predictions may force makeup working days");

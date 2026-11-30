@@ -86,6 +86,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert region["coveredFromYear"] == 2027 and region["coveredThroughYear"] == 2027
     path.write_text(json.dumps({"papers": [], "days": []}))
     assert generator.load_china(source) == ([], [])
+    region = generator.compact({"CN": rows}, "fixture", None, None, {"CN": [20271001]})["regions"]["CN"]
+    assert list(region) == ["coveredFromYear", "coveredThroughYear", "days", "statutoryDays"] and region["statutoryDays"] == [20271001]
+    assert "statutoryDays" not in generator.compact({"CN": rows}, "fixture")["regions"]["CN"]
     path.write_text(json.dumps({"papers": ["announcement-without-days"], "days": []}))
     try:
         generator.load_china(source, predictions)
@@ -95,4 +98,52 @@ with tempfile.TemporaryDirectory() as directory:
 print("official precedence and metadata removal verified")
 `], { encoding: "utf8" });
   expect(output).toContain("official precedence and metadata removal verified");
+});
+
+it("marks only the dates the regulation names as China's statutory holidays", () => {
+  const data = dataset();
+  const statutory = new Set(data.regions.CN.statutoryDays);
+  const year = (value) => [...statutory].filter((date) => Math.trunc(date / 10000) === value);
+  // National Day 2026: 1-3 October are statutory; 4-7 are rest days moved next to them.
+  expect(year(2026).filter((date) => date >= 20261001)).toEqual([20261001, 20261002, 20261003]);
+  expect(chinaYear(data, 2026).filter(([date, work]) => date >= 20261001 && work === 0)).toHaveLength(7);
+  // 11 days through 2024; 13 from 2025 (New Year's Eve and 2 May were added).
+  expect(year(2024)).toHaveLength(11);
+  expect(year(2025)).toHaveLength(13);
+  expect(year(2025)).toEqual(expect.arrayContaining([20250128, 20250502]));
+  expect(statutory.has(20240209)).toBe(false); // New Year's Eve 2024 was not statutory
+  expect(statutory.has(20130209)).toBe(true); // it was from 2008 through 2013
+  // 2007 still followed the 1999 regulation: three days in May, no Qingming.
+  expect(year(2007)).toEqual([20070101, 20070218, 20070219, 20070220, 20070501, 20070502, 20070503, 20071001, 20071002, 20071003]);
+  // A makeup working day is never statutory, and no other region carries the list.
+  const makeup = new Set(data.regions.CN.days.filter(([, work]) => work === 1).map(([date]) => date));
+  expect([...statutory].some((date) => makeup.has(date))).toBe(false);
+  expect(Object.entries(data.regions).filter(([, region]) => region.statutoryDays).map(([code]) => code)).toEqual(["CN"]);
+});
+
+it("matches the lunar dates of Spring Festival, Dragon Boat and Mid-Autumn computed independently", () => {
+  const statutory = new Set(dataset().regions.CN.statutoryDays);
+  const format = new Intl.DateTimeFormat("en-u-ca-chinese", { month: "numeric", day: "numeric", timeZone: "UTC" });
+  const lunar = (time) => {
+    const parts = format.formatToParts(new Date(time));
+    return `${parts.find(({ type }) => type === "month").value}/${parts.find(({ type }) => type === "day").value}`;
+  };
+  const code = (time) => { const d = new Date(time); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+  const find = (year, target) => {
+    for (let time = Date.UTC(year, 0, 1); time < Date.UTC(year + 1, 0, 1); time += 86_400_000) if (lunar(time) === target) return time;
+    throw new Error(`no ${target} in ${year}`);
+  };
+  for (let year = 2008; year <= 2027; year += 1) {
+    const first = find(year, "1/1");
+    expect(statutory.has(code(first)), `Spring Festival ${year}`).toBe(true);
+    expect(statutory.has(code(first - 86_400_000)), `New Year's Eve ${year}`).toBe(year <= 2013 || year >= 2025);
+    expect(statutory.has(code(first + 2 * 86_400_000)), `third day ${year}`).toBe(year >= 2014);
+    expect(statutory.has(code(find(year, "5/5"))), `Dragon Boat ${year}`).toBe(true);
+    expect(statutory.has(code(find(year, "8/15"))), `Mid-Autumn ${year}`).toBe(true);
+  }
+});
+
+it("keeps the per-region Web files free of the statutory list, which only the native apps read", () => {
+  expect(JSON.parse(desktopHolidayFiles().get("CN.json"))).not.toHaveProperty("statutoryDays");
+  expect(staleDesktopHolidayFiles()).toEqual([]);
 });
