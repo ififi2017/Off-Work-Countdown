@@ -1270,3 +1270,172 @@ describe("counted overtime hours in Records (plan 024)", () => {
     expect(run(1.5 * hour, undefined, 19.5).actualOvertimeHours).toBe(0.75);
   });
 });
+
+describe("overtime pay follows the setting for the kind of day (plan 030)", () => {
+  const hour = 3_600_000;
+  const dayMs = 24 * hour;
+  type Day = Parameters<typeof summarizeRecordsActualAndForecast>[0]["days"][number];
+  const workday = (index: number, overtimeHours = 0, extra: Partial<Day> = {}): Day => ({
+    actualKind: "scheduled",
+    resolvedSegments: [{ startAtMs: index * dayMs + 9 * hour, endAtMs: index * dayMs + 16.5 * hour }],
+    plannedSegments: [{ startAtMs: index * dayMs + 9 * hour, endAtMs: index * dayMs + 16.5 * hour }],
+    overtimeSegments: overtimeHours > 0
+      ? [{ startAtMs: index * dayMs + 16.5 * hour, endAtMs: index * dayMs + (16.5 + overtimeHours) * hour }]
+      : [],
+    observations: [],
+    isActiveAnchor: false,
+    ...extra,
+  });
+  // A day the plan left free: no regular work, every hour is overtime.
+  const dayOff = (index: number, kind: "restDay" | "holiday", extra: Partial<Day> = {}): Day => ({
+    actualKind: "corrected",
+    resolvedSegments: [],
+    plannedSegments: [],
+    overtimeSegments: [{ startAtMs: index * dayMs + 9 * hour, endAtMs: index * dayMs + 16.5 * hour }],
+    overtimeDayKind: kind,
+    observations: [],
+    isActiveAnchor: false,
+    ...extra,
+  });
+  // 21 workdays at 1,000 a day and 7.5 hours; six of them ran 2.5 hours over
+  // (15 hours), plus 7.5 hours on a rest day and 7.5 hours on a holiday.
+  const month: Day[] = [
+    ...Array.from({ length: 21 }, (_, index) => workday(index, index < 6 ? 2.5 : 0)),
+    dayOff(21, "restDay"),
+    dayOff(22, "holiday"),
+  ];
+  const pay = (days: Day[], overtimePay?: { workday: number; restDay: number; holiday: number }) =>
+    summarizeRecordsActualAndForecast({
+      dailySalary: 1000, asOfMs: 40 * dayMs, normalPlannedMs: 7.5 * hour, days,
+      ...(overtimePay ? { overtimePay } : {}),
+    });
+
+  it("prices one month three ways without touching its hours", () => {
+    const usual = pay(month, { workday: 1, restDay: 1, holiday: 1 });
+    const split = pay(month, { workday: 0, restDay: 2, holiday: 3 });
+    const unpaid = pay(month, { workday: 0, restDay: 0, holiday: 0 });
+    expect(usual.actual.earnings).toBe(25_000);
+    expect(split.actual.earnings).toBe(26_000);
+    expect(unpaid.actual.earnings).toBe(21_000);
+    for (const summary of [usual, split, unpaid]) {
+      expect(summary.actualOvertimeHours).toBe(30);
+      expect(summary.actual.hours).toBe(21 * 7.5 + 30);
+      expect(summary.actual.days).toBe(23);
+    }
+    // No settings is the usual rate for every kind, as before plan 030.
+    expect(pay(month).actual.earnings).toBe(25_000);
+  });
+
+  it("keeps a multiplier chosen for one day whatever the settings become", () => {
+    const days = [workday(0, 2.5, { overtimePayMultiplier: 1.5 }), workday(1, 2.5), workday(2, 2.5, { overtimePayMultiplier: 1 })];
+    const overtimePaid = (settings: { workday: number; restDay: number; holiday: number }) =>
+      (pay(days, settings).actual.earnings ?? 0) - 3000;
+    // 2.5 hours is a third of the day: 500 at 1.5x, the setting, 333.33 at a chosen 1x.
+    expect(overtimePaid({ workday: 0, restDay: 2, holiday: 3 })).toBeCloseTo(500 + 0 + 1000 / 3);
+    expect(overtimePaid({ workday: 2, restDay: 2, holiday: 3 })).toBeCloseTo(500 + 2000 / 3 + 1000 / 3);
+  });
+
+  it("lets a stored value that is no multiplier follow the setting", () => {
+    const days = [workday(0, 2.5, { overtimePayMultiplier: 0.3 })];
+    expect(pay(days, { workday: 0, restDay: 2, holiday: 3 }).actual.earnings).toBe(1000);
+    expect(pay(days).actual.earnings).toBeCloseTo(1000 + 1000 / 3);
+  });
+
+  it("uses the holiday setting only for the part past the plan when the holiday was a planned shift", () => {
+    const rostered = [workday(0, 2.5, { overtimeDayKind: "holiday" })];
+    expect(pay(rostered, { workday: 0, restDay: 2, holiday: 3 }).actual.earnings).toBe(1000 + 1000);
+  });
+
+  it("prices a moved rest day and a makeup working day by their own kind", () => {
+    const settings = { workday: 1.5, restDay: 2, holiday: 3 };
+    // A moved rest day inside a long holiday is a rest day; a makeup working
+    // day on a weekend is a workday whose overrun is weekday overtime.
+    expect(pay([dayOff(0, "restDay")], settings).actual.earnings).toBe(2000);
+    expect(pay([dayOff(0, "holiday")], settings).actual.earnings).toBe(3000);
+    expect(pay([workday(0, 2.5, { overtimeDayKind: "workday" })], settings).actual.earnings).toBe(1500);
+  });
+});
+
+describe("a day priced at the salary and schedule of its own time (plan 030)", () => {
+  const hour = 3_600_000;
+  const dayMs = 24 * hour;
+  type Day = Parameters<typeof summarizeRecordsActualAndForecast>[0]["days"][number];
+  const day = (index: number, extra: Partial<Day> = {}): Day => ({
+    actualKind: "scheduled",
+    resolvedSegments: [{ startAtMs: index * dayMs + 9 * hour, endAtMs: index * dayMs + 17 * hour }],
+    plannedSegments: [{ startAtMs: index * dayMs + 9 * hour, endAtMs: index * dayMs + 17 * hour }],
+    overtimeSegments: [],
+    observations: [],
+    isActiveAnchor: false,
+    ...extra,
+  });
+  const restDay = (index: number, extra: Partial<Day> = {}): Day => ({
+    actualKind: "corrected",
+    resolvedSegments: [],
+    plannedSegments: [],
+    overtimeSegments: [{ startAtMs: index * dayMs + 9 * hour, endAtMs: index * dayMs + 13 * hour }],
+    overtimeDayKind: "restDay",
+    observations: [],
+    isActiveAnchor: false,
+    ...extra,
+  });
+
+  it("leaves last month's pay alone after a raise", () => {
+    const lastMonth = [day(0, { dailyPay: 800 }), day(1, { dailyPay: 800 })];
+    const thisMonth = [day(40), day(41)];
+    const at = (dailySalary: number) => summarizeRecordsActualAndForecast({
+      dailySalary, asOfMs: 60 * dayMs, days: [...lastMonth, ...thisMonth],
+    }).actual.earnings;
+    expect(at(800)).toBe(3200);
+    expect(at(1000)).toBe(1600 + 2000);
+  });
+
+  it("still re-prices last month's overtime when the settings change", () => {
+    const lastMonth = [day(0, {
+      dailyPay: 800,
+      overtimeSegments: [{ startAtMs: 17 * hour, endAtMs: 19 * hour }],
+    })];
+    const at = (workday: number) => summarizeRecordsActualAndForecast({
+      dailySalary: 1000, asOfMs: 60 * dayMs, days: lastMonth, overtimePay: { workday, restDay: 2, holiday: 3 },
+    }).actual.earnings;
+    expect(at(1)).toBe(1000);
+    expect(at(0)).toBe(800);
+    expect(at(1.5)).toBe(1100);
+  });
+
+  it("measures a day off against the usual day of its own schedule", () => {
+    // Then: 8-hour days at 800. Now: 10-hour days at 1,000.
+    const summary = (extra: Partial<Day>) => summarizeRecordsActualAndForecast({
+      dailySalary: 1000, asOfMs: 60 * dayMs, normalPlannedMs: 10 * hour, days: [restDay(0, extra)],
+    }).actual.earnings;
+    expect(summary({})).toBe(400);
+    expect(summary({ dailyPay: 800, normalPlannedMs: 8 * hour })).toBe(400);
+    expect(summary({ dailyPay: 800 })).toBe(320);
+    expect(summary({ normalPlannedMs: 8 * hour })).toBe(500);
+  });
+
+  it("needs no period-wide salary when every day brings its own, and hides the total when one has none", () => {
+    const own = [day(0, { dailyPay: 800 }), day(1, { dailyPay: 0 })];
+    expect(summarizeRecordsActualAndForecast({ dailySalary: null, asOfMs: 60 * dayMs, days: own }).actual.earnings).toBe(800);
+    expect(summarizeRecordsActualAndForecast({ dailySalary: null, asOfMs: 60 * dayMs, days: [...own, day(2)] }).actual.earnings).toBeNull();
+    expect(summarizeRecordsActualAndForecast({ dailySalary: null, asOfMs: 60 * dayMs, days: [] }).actual.earnings).toBeNull();
+    // Not a daily pay: the period-wide rate applies.
+    for (const invalid of [Number.NaN, -1, null]) {
+      expect(summarizeRecordsActualAndForecast({
+        dailySalary: 1000, asOfMs: 60 * dayMs, days: [day(0, { dailyPay: invalid })],
+      }).actual.earnings).toBe(1000);
+    }
+  });
+
+  it("uses a day's own pay under a monthly and an hourly period-wide salary too", () => {
+    const monthly = summarizeRecordsActualAndForecast({
+      dailySalary: null, asOfMs: 60 * dayMs, days: [day(0, { dailyPay: 800 })],
+      salaryRules: { salaryAmount: "21000", salaryType: "monthly", workdays: [1, 2, 3, 4, 5], annualBonusMonths: 0 },
+    });
+    expect(monthly.actual.earnings).toBe(800);
+    const hourly = summarizeRecordsActualAndForecast({
+      dailySalary: null, hourlyRate: 200, asOfMs: 60 * dayMs, days: [day(0, { dailyPay: 800 }), day(1)],
+    });
+    expect(hourly.actual.earnings).toBe(800 + 1600);
+  });
+});
