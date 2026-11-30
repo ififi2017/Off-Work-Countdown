@@ -27,7 +27,7 @@ export const LISTINGS = {
     ],
     description: `Know exactly when your workday ends, without keeping a tab open.
 
-DoneAt puts a calm countdown to clock-off in your Chrome toolbar. Click the icon and you can see at a glance how much of the day is left, how far through it you are and, if you like, what you have earned so far. It is made for anyone who has ever asked "how long until I can go home?" and wanted a straight answer.
+DoneAt puts a calm countdown to clock-out in your Chrome toolbar. Click the icon and you can see at a glance how much of the day is left, how far through it you are and, if you like, what you have earned so far. It is made for anyone who has ever asked "how long until I can go home?" and wanted a straight answer.
 
 WHY INSTALL IT
 
