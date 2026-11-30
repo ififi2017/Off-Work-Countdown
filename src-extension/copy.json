@@ -8,7 +8,7 @@
     "extensionLoadError": "DoneAt couldn’t open. Please reload.",
     "extensionReload": "Reload",
     "extensionName": "DoneAt: Work Shift Countdown",
-    "extensionSummary": "See how long until you clock off and what you've earned today, one click from your toolbar. Private, offline, no account."
+    "extensionSummary": "See how long until you clock out and what you've earned today, one click from your toolbar. Private, offline, no account."
   },
   "zh-CN": {
     "extensionSave": "保存",
