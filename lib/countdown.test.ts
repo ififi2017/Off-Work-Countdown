@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import type { ShiftTimeline } from "./countdown";
 import {
   atTime,
   buildShiftTimeline,
@@ -24,7 +25,6 @@ import {
   resolveOvertimeEndAtMs,
   suggestOvertimeEndAtMs,
   getDailySalary,
-  getBreakEndedEarlyDailySalary,
   resolveMonthlyDivisor,
   normalizeOvertimePayMultiplier,
   overtimeElapsedMs,
@@ -279,35 +279,27 @@ describe("segmented shift timeline", () => {
     expect(endActiveBreakEarly(base, at(13))).toBe(base);
   });
 
-  it("pays the time won back from lunch like overtime, at the original rate", () => {
+  it("caps lunch ended early at the planned day: the time won back is not paid on top", () => {
     const base = buildShiftTimeline("09:00", "18:00", day(10), {
       breakStartTime: "12:00",
       breakDurationMinutes: 60,
     });
     const early = endActiveBreakEarly(base, at(12, 30));
     const before = getPlannedShiftDurationMs(base);
-    const after = getPlannedShiftDurationMs(early);
-    expect([before, after]).toEqual([8 * hour, 8.5 * hour]);
-    // 2,400 a day over 8 effective hours is 300 an hour; the half hour won back
-    // earns 150 more.
-    const daily = getBreakEndedEarlyDailySalary(2400, "daily", before, after);
-    expect(daily).toBe(2550);
-    expect(getBreakEndedEarlyDailySalary(2400, "monthly", before, after)).toBe(2550);
-    // Nothing drops when lunch ends: 900 just before, 900 just after.
+    expect([before, getPlannedShiftDurationMs(early)]).toEqual([8 * hour, 8.5 * hour]);
+    // Platforms pass the duration planned before lunch ended as scheduledMs.
+    // Before plan 030 the half hour won back earned 150 on top (2,550); now
+    // nothing drops when lunch ends and the usual end pays the planned 2,400.
+    const ratio = (nowMs: number, overtime = 1) =>
+      calculateTimelinePayRatio(early, nowMs, overtime, 1, before);
     expect(2400 * calculateTimelinePayRatio(base, at(12, 30))).toBe(900);
-    expect(daily! * calculateTimelinePayRatio(early, at(12, 30))).toBeCloseTo(900, 9);
-    // Each later minute earns 5, and the usual end pays the extra 150.
-    expect(daily! * calculateTimelinePayRatio(early, at(12, 31))).toBeCloseTo(905, 9);
-    expect(daily! * calculateTimelinePayRatio(early, at(18))).toBe(2550);
-    // Overtime after it is priced at the same hourly rate.
+    expect(2400 * ratio(at(12, 30))).toBeCloseTo(900, 9);
+    expect(2400 * ratio(at(12, 31))).toBeCloseTo(905, 9);
+    expect(2400 * ratio(at(17, 30))).toBe(2400);
+    expect(2400 * ratio(at(18))).toBe(2400);
+    // Overtime after the planned end is still paid at its multiplier.
     const overtime = extendShiftWithOvertime(early, at(19));
-    const overtimeDaily = getBreakEndedEarlyDailySalary(2400, "daily", before, getPlannedShiftDurationMs(overtime));
-    expect(overtimeDaily! * calculateTimelinePayRatio(overtime, at(19), 1.5)).toBeCloseTo(2550 + 1.5 * 300, 9);
-    // An hourly wage already pays the extra minutes; an unchanged day keeps its pay.
-    expect(getBreakEndedEarlyDailySalary(2550, "hourly", before, after)).toBe(2550);
-    expect(getBreakEndedEarlyDailySalary(2400, "daily", before, before)).toBe(2400);
-    expect(getBreakEndedEarlyDailySalary(null, "daily", before, after)).toBe(null);
-    expect(getBreakEndedEarlyDailySalary(2400, "daily", 0, after)).toBe(2400);
+    expect(2400 * calculateTimelinePayRatio(overtime, at(19), 1.5, 1, before)).toBeCloseTo(2400 + 1.5 * 300, 9);
   });
 
   it("ending a break at its first instant joins the two stretches", () => {
@@ -1018,5 +1010,56 @@ describe("overtime pay by kind of day (plan 030)", () => {
   it("recognises a stored multiplier", () => {
     expect([0, 0.5, 1, 1.5, 3, 5].every(isOvertimePayMultiplier)).toBe(true);
     expect([0.3, 5.1, 1.55, -1, Number.NaN, null, "1"].some(isOvertimePayMultiplier)).toBe(false);
+  });
+});
+
+describe("an early start pays no more than the scheduled day (plan 030 §4A)", () => {
+  const minute = 60_000;
+  // 10:00–19:00 with lunch 13:00–14:30: 450 scheduled minutes. Arrived 9:49.
+  const t = (h: number, m = 0) => (h * 60 + m) * minute;
+  const scheduled = 450 * minute;
+  const early: ShiftTimeline = {
+    segments: [{ startAtMs: t(9, 49), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }],
+    plannedEndAtMs: t(19),
+    overtimeEndAtMs: null,
+  };
+  const withOvertime: ShiftTimeline = {
+    segments: [{ startAtMs: t(9, 49), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19, 30) }],
+    plannedEndAtMs: t(19),
+    overtimeEndAtMs: t(19, 30),
+  };
+  const ratio = (shift: ShiftTimeline, now: number, m = 1, r = 1) => calculateTimelinePayRatio(shift, now, m, r, scheduled);
+
+  it("accrues from the actual start and stops at the scheduled length", () => {
+    expect(ratio(early, t(12))).toBeCloseTo(131 / 450, 12);
+    // 18:49: 450 minutes worked, the whole day paid; nothing more until 19:00.
+    expect(ratio(early, t(18, 49))).toBe(1);
+    expect(ratio(early, t(18, 55))).toBe(1);
+    expect(ratio(early, t(19))).toBe(1);
+    // Without the scheduled length the day is spread over 461 minutes, as before.
+    expect(calculateTimelinePayRatio(early, t(19))).toBe(1);
+    expect(calculateTimelinePayRatio(early, t(18, 49))).toBeCloseTo(450 / 461, 12);
+  });
+
+  it("pays overtime only past the planned end, at its multiplier, never for the capped minutes", () => {
+    // 18:49–19:00 is unpaid regular time; 19:00–19:30 is overtime.
+    expect(ratio(withOvertime, t(19))).toBe(1);
+    expect(ratio(withOvertime, t(19, 30))).toBeCloseTo(1 + 30 / 450, 12);
+    expect(ratio(withOvertime, t(19, 30), 2)).toBeCloseTo(1 + 60 / 450, 12);
+    expect(ratio(withOvertime, t(19, 30), 0)).toBe(1);
+    expect(overtimeElapsedMs(withOvertime, t(19, 30))).toBe(30 * minute);
+  });
+
+  it("leaves a shift without an early start as it was", () => {
+    const plain: ShiftTimeline = {
+      segments: [{ startAtMs: t(10), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }],
+      plannedEndAtMs: t(19),
+      overtimeEndAtMs: null,
+    };
+    for (const now of [t(11), t(18, 49), t(19)]) {
+      expect(ratio(plain, now)).toBe(calculateTimelinePayRatio(plain, now));
+    }
+    // A day off worked keeps its own multiplier on every minute.
+    expect(ratio(plain, t(19), 2, 2)).toBe(calculateTimelinePayRatio(plain, t(19), 2, 2));
   });
 });

@@ -548,10 +548,14 @@ export function summarizeRecordsActualAndForecast(params: {
       const multiplier = resolveOvertimePayMultiplier(
         day.overtimePayMultiplier, day.overtimeDayKind, params.overtimePay,
       );
+      // Plan 030 §4A: regular time is paid up to the planned length of the
+      // day. Arriving early can make up the day; it never pays more than the
+      // day. The hours stay as worked. A day with no plan has no cap.
+      const paidRegularMs = plannedMs > 0 ? Math.min(regularMs, plannedMs) : regularMs;
       if (workedMs > 0) {
         actualDays += 1;
         actualMs += workedMs;
-        const paidMs = weightedOvertimeMs(workedMs, regularMs, multiplier);
+        const paidMs = paidRegularMs + multiplier * (workedMs - regularMs);
         actualPay += (rate ?? 0) * (payBasisMs > 0 ? paidMs / payBasisMs : 1);
       }
       if (day.isActiveAnchor || day.actualKind === "scheduled") {
@@ -573,7 +577,12 @@ export function summarizeRecordsActualAndForecast(params: {
         if (futureMs > 0) {
           if (workedMs <= 0) forecastDays += 1;
           forecastMs += futureMs;
-          const paidFutureMs = weightedOvertimeMs(futureMs, futureRegularMs, multiplier);
+          // What is still to come of the regular day pays only what the cap
+          // leaves after the regular time already paid.
+          const paidFutureRegularMs = plannedMs > 0
+            ? Math.max(0, Math.min(futureRegularMs, plannedMs - paidRegularMs))
+            : futureRegularMs;
+          const paidFutureMs = paidFutureRegularMs + multiplier * (futureMs - futureRegularMs);
           forecastPay += (rate ?? 0) * (payBasisMs > 0 ? paidFutureMs / payBasisMs : (workedMs <= 0 ? 1 : 0));
         }
       }
@@ -583,8 +592,10 @@ export function summarizeRecordsActualAndForecast(params: {
     if (forecastWorkMs <= 0) continue;
     forecastDays += 1;
     forecastMs += forecastWorkMs;
-    // Half a day of leave or a shortened override is half a day of pay.
-    forecastPay += (rate ?? 0) * (payBasisMs > 0 ? forecastWorkMs / payBasisMs : 1);
+    // Half a day of leave or a shortened override is half a day of pay; a
+    // longer one is still one day (plan 030 §4A).
+    const paidForecastMs = plannedMs > 0 ? Math.min(forecastWorkMs, plannedMs) : forecastWorkMs;
+    forecastPay += (rate ?? 0) * (payBasisMs > 0 ? paidForecastMs / payBasisMs : 1);
   }
 
   // A day without a rate hides the period's earnings. Days that bring their

@@ -543,10 +543,12 @@ export function getActiveBreakEndAtMs(
 /**
  * Ends the break `nowMs` falls in: the next stretch of work starts now. The
  * planned end does not move, so the rest of the break becomes working time and
- * progress reaches 100% at the same end as before. The time won back is paid
- * like overtime, at the original rate: price the day with
- * `getBreakEndedEarlyDailySalary` (an hourly wage already pays the extra
- * minutes). Outside a break the shift comes back unchanged.
+ * progress reaches 100% at the same end as before. Regular pay stays capped at
+ * the planned length (plan 030 §4A): price the day on the duration planned
+ * before the break was ended and pass it as `scheduledMs` to
+ * `calculateTimelinePayRatio`, so earnings never drop when the break ends and
+ * the usual end pays the planned day, not more. Outside a break the shift
+ * comes back unchanged.
  */
 export function endActiveBreakEarly(
   shift: ShiftTimeline,
@@ -686,6 +688,10 @@ export function resolveOvertimePayMultiplier(
  * end: (elapsed up to plannedEnd + m × elapsed beyond it) / planned duration.
  * 1 (the default) is bit-for-bit the unscaled `elapsed / planned`.
  *
+ * `scheduledMs` (plan 030 §4A) is the length of the day the schedule set,
+ * without an early start. Regular pay stops there, and the ratio is measured
+ * against it. Omitted, it is the timeline's own planned length.
+ *
  * `regularMultiplier` (plan 030) scales the time up to the planned end. A
  * shift started on a day the plan left free is overtime from its first
  * minute, so the caller passes that day's multiplier here as well and the
@@ -696,16 +702,27 @@ export function calculateTimelinePayRatio(
   shift: ShiftTimeline,
   nowMs: number,
   overtimeMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER,
-  regularMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER
+  regularMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER,
+  scheduledMs?: number | null
 ): number {
   const plannedDuration = getPlannedShiftDurationMs(shift);
   if (plannedDuration <= 0) return 0;
   const elapsed = getShiftElapsedMs(shift, nowMs);
   const multiplier = normalizeOvertimePayMultiplier(overtimeMultiplier);
   const regularScale = normalizeOvertimePayMultiplier(regularMultiplier);
-  if (multiplier === 1 && regularScale === 1) return Math.max(0, elapsed / plannedDuration);
-  const regular = Math.min(elapsed, plannedDuration);
-  return Math.max(0, (regularScale * regular + multiplier * (elapsed - regular)) / plannedDuration);
+  // Plan 030 §4A: a shift started early runs longer than the day the
+  // schedule set, yet pays no more than that day. Regular time is paid up to
+  // the scheduled length; what is left until the planned end is unpaid and is
+  // not overtime. Overtime is still the time past the planned end.
+  const scheduled = typeof scheduledMs === "number" && Number.isFinite(scheduledMs) && scheduledMs > 0
+    ? scheduledMs
+    : plannedDuration;
+  if (scheduled === plannedDuration && multiplier === 1 && regularScale === 1) {
+    return Math.max(0, elapsed / plannedDuration);
+  }
+  const beforeEnd = Math.min(elapsed, plannedDuration);
+  const regular = Math.min(beforeEnd, scheduled);
+  return Math.max(0, (regularScale * regular + multiplier * (elapsed - beforeEnd)) / scheduled);
 }
 
 /**
@@ -911,36 +928,6 @@ export function getDailySalary(
   }
   const daily = (parsed / divisor) * annualizedMultiplier;
   return Number.isFinite(daily) ? daily : null;
-}
-
-/**
- * A day's pay once its break was ended early (`endActiveBreakEarly`), paid
- * like overtime at the original rate: the time won back earns the day's own
- * hourly rate, `dailySalary` over `plannedBeforeMs` (the planned effective
- * duration before the break was ended). `plannedAfterMs` is the reshaped
- * shift's. Earnings, this times the reshaped shift's pay ratio, are then
- * `dailySalary` × effective time worked / `plannedBeforeMs`: they never drop
- * when the break ends early and pass the day's planned amount by the time won
- * back, as overtime does. An hourly wage comes back unchanged, since
- * `getDailySalary` over the reshaped shift's planned time already pays it.
- */
-export function getBreakEndedEarlyDailySalary(
-  dailySalary: number | null,
-  type: SalaryType,
-  plannedBeforeMs: number,
-  plannedAfterMs: number
-): number | null {
-  if (dailySalary === null || type === "hourly") return dailySalary;
-  if (
-    !Number.isFinite(plannedBeforeMs) ||
-    plannedBeforeMs <= 0 ||
-    !Number.isFinite(plannedAfterMs) ||
-    plannedAfterMs <= plannedBeforeMs
-  ) {
-    return dailySalary;
-  }
-  const pay = dailySalary * (plannedAfterMs / plannedBeforeMs);
-  return Number.isFinite(pay) ? pay : null;
 }
 
 /**
