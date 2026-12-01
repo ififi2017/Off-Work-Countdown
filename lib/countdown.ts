@@ -686,6 +686,10 @@ export function resolveOvertimePayMultiplier(
  * end: (elapsed up to plannedEnd + m × elapsed beyond it) / planned duration.
  * 1 (the default) is bit-for-bit the unscaled `elapsed / planned`.
  *
+ * `scheduledMs` (plan 030 §4A) is the length of the day the schedule set,
+ * without an early start. Regular pay stops there, and the ratio is measured
+ * against it. Omitted, it is the timeline's own planned length.
+ *
  * `regularMultiplier` (plan 030) scales the time up to the planned end. A
  * shift started on a day the plan left free is overtime from its first
  * minute, so the caller passes that day's multiplier here as well and the
@@ -696,16 +700,27 @@ export function calculateTimelinePayRatio(
   shift: ShiftTimeline,
   nowMs: number,
   overtimeMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER,
-  regularMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER
+  regularMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER,
+  scheduledMs?: number | null
 ): number {
   const plannedDuration = getPlannedShiftDurationMs(shift);
   if (plannedDuration <= 0) return 0;
   const elapsed = getShiftElapsedMs(shift, nowMs);
   const multiplier = normalizeOvertimePayMultiplier(overtimeMultiplier);
   const regularScale = normalizeOvertimePayMultiplier(regularMultiplier);
-  if (multiplier === 1 && regularScale === 1) return Math.max(0, elapsed / plannedDuration);
-  const regular = Math.min(elapsed, plannedDuration);
-  return Math.max(0, (regularScale * regular + multiplier * (elapsed - regular)) / plannedDuration);
+  // Plan 030 §4A: a shift started early runs longer than the day the
+  // schedule set, yet pays no more than that day. Regular time is paid up to
+  // the scheduled length; what is left until the planned end is unpaid and is
+  // not overtime. Overtime is still the time past the planned end.
+  const scheduled = typeof scheduledMs === "number" && Number.isFinite(scheduledMs) && scheduledMs > 0
+    ? scheduledMs
+    : plannedDuration;
+  if (scheduled === plannedDuration && multiplier === 1 && regularScale === 1) {
+    return Math.max(0, elapsed / plannedDuration);
+  }
+  const beforeEnd = Math.min(elapsed, plannedDuration);
+  const regular = Math.min(beforeEnd, scheduled);
+  return Math.max(0, (regularScale * regular + multiplier * (elapsed - beforeEnd)) / scheduled);
 }
 
 /**
