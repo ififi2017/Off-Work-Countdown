@@ -1483,6 +1483,17 @@ describe("regular pay stops at the planned length of the day (plan 030 §4A)", (
     expect(summary(days()).actualOvertimeHours).toBe(0.5);
   });
 
+  it("lunch skipped, ended early, or a day corrected to longer hours: the whole day", () => {
+    const skipped = summary([day([{ startAtMs: t(10), endAtMs: t(19) }])]);
+    expect(skipped.actual.earnings).toBe(900);
+    expect(skipped.actual.hours).toBe(9);
+    const endedEarly = summary([day([{ startAtMs: t(10), endAtMs: t(13) }, { startAtMs: t(13, 30), endAtMs: t(19) }])]);
+    expect(endedEarly.actual.earnings).toBe(900);
+    const longer = summary([day([{ startAtMs: t(8), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(20) }])]);
+    expect(longer.actual.earnings).toBe(900);
+    expect(longer.actualOvertimeHours).toBe(0);
+  });
+
   it("early and leaving early: below the cap, paid as worked", () => {
     const short = summary([day([{ startAtMs: t(9, 49), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(18, 30) }])]);
     expect(short.actual.earnings).toBeCloseTo(900 * 431 / 450, 9);

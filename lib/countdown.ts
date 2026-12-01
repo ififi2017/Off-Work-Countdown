@@ -543,10 +543,12 @@ export function getActiveBreakEndAtMs(
 /**
  * Ends the break `nowMs` falls in: the next stretch of work starts now. The
  * planned end does not move, so the rest of the break becomes working time and
- * progress reaches 100% at the same end as before. The time won back is paid
- * like overtime, at the original rate: price the day with
- * `getBreakEndedEarlyDailySalary` (an hourly wage already pays the extra
- * minutes). Outside a break the shift comes back unchanged.
+ * progress reaches 100% at the same end as before. Regular pay stays capped at
+ * the planned length (plan 030 §4A): price the day on the duration planned
+ * before the break was ended and pass it as `scheduledMs` to
+ * `calculateTimelinePayRatio`, so earnings never drop when the break ends and
+ * the usual end pays the planned day, not more. Outside a break the shift
+ * comes back unchanged.
  */
 export function endActiveBreakEarly(
   shift: ShiftTimeline,
@@ -926,36 +928,6 @@ export function getDailySalary(
   }
   const daily = (parsed / divisor) * annualizedMultiplier;
   return Number.isFinite(daily) ? daily : null;
-}
-
-/**
- * A day's pay once its break was ended early (`endActiveBreakEarly`), paid
- * like overtime at the original rate: the time won back earns the day's own
- * hourly rate, `dailySalary` over `plannedBeforeMs` (the planned effective
- * duration before the break was ended). `plannedAfterMs` is the reshaped
- * shift's. Earnings, this times the reshaped shift's pay ratio, are then
- * `dailySalary` × effective time worked / `plannedBeforeMs`: they never drop
- * when the break ends early and pass the day's planned amount by the time won
- * back, as overtime does. An hourly wage comes back unchanged, since
- * `getDailySalary` over the reshaped shift's planned time already pays it.
- */
-export function getBreakEndedEarlyDailySalary(
-  dailySalary: number | null,
-  type: SalaryType,
-  plannedBeforeMs: number,
-  plannedAfterMs: number
-): number | null {
-  if (dailySalary === null || type === "hourly") return dailySalary;
-  if (
-    !Number.isFinite(plannedBeforeMs) ||
-    plannedBeforeMs <= 0 ||
-    !Number.isFinite(plannedAfterMs) ||
-    plannedAfterMs <= plannedBeforeMs
-  ) {
-    return dailySalary;
-  }
-  const pay = dailySalary * (plannedAfterMs / plannedBeforeMs);
-  return Number.isFinite(pay) ? pay : null;
 }
 
 /**
