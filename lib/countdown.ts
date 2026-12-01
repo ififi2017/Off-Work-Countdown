@@ -630,27 +630,26 @@ export const DEFAULT_OVERTIME_PAY_SETTINGS: OvertimePaySettings = {
 };
 
 /**
- * Plan 030: the kind of day, in this order: the holiday calendar, then the
- * schedule. `holiday` is the day's entry in the bundled holiday data for the
- * region the schedule of that day used, or null when there is no region, no
- * data for the year or no entry for the day.
+ * Plan 030: the kind of day. A statutory holiday comes first; everything else
+ * follows the schedule of that day. `holiday` is the day's entry in the
+ * bundled holiday data for the region the schedule of that day used, or null
+ * when there is no region, no data for the year or no entry for the day.
  *
- * - A makeup working day is a workday, also on a weekend and also when the
- *   schedule rests on it.
  * - A day off is a statutory holiday when the region lists none
  *   (`isStatutory` null: it has no rest days moved next to a holiday) or lists
- *   this day. A day off the region does not list is a moved rest day.
- * - Anything else follows the schedule.
+ *   this day.
+ * - A makeup working day and a rest day moved next to a holiday are not
+ *   decided here. A schedule that follows the holiday calendar already works
+ *   the first and rests on the second, so the schedule gives the same answer;
+ *   a roster that does not follow it (a shift worker rostered on the moved
+ *   rest day, or resting on the makeup day) is read as rostered.
  */
 export function overtimeDayKind(params: {
   isPlannedRestDay: boolean;
   holiday?: { isWorkday: boolean; isStatutory?: boolean | null } | null;
 }): OvertimeDayKind {
   const holiday = params.holiday;
-  if (holiday) {
-    if (holiday.isWorkday) return "workday";
-    return holiday.isStatutory === false ? "restDay" : "holiday";
-  }
+  if (holiday && !holiday.isWorkday && holiday.isStatutory !== false) return "holiday";
   return params.isPlannedRestDay ? "restDay" : "workday";
 }
 

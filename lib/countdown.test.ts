@@ -973,21 +973,27 @@ describe("overtime pay multiplier (plan 024)", () => {
 });
 
 describe("overtime pay by kind of day (plan 030)", () => {
-  it("reads the holiday calendar before the schedule", () => {
+  it("puts a statutory holiday first and lets the schedule decide everything else", () => {
     // No entry: the schedule decides.
     expect(overtimeDayKind({ isPlannedRestDay: false })).toBe("workday");
     expect(overtimeDayKind({ isPlannedRestDay: true })).toBe("restDay");
     expect(overtimeDayKind({ isPlannedRestDay: true, holiday: null })).toBe("restDay");
     // A day off in a region that lists no statutory days is a statutory holiday,
-    // on a weekday and on a weekend alike.
+    // on a weekday and on a weekend, rostered or not.
     expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: false } })).toBe("holiday");
     expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: false, isStatutory: null } })).toBe("holiday");
-    // A region that lists them: listed days are statutory, the rest are moved rest days.
+    // A region that lists them: a listed day is statutory.
     expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: false, isStatutory: true } })).toBe("holiday");
+    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: false, isStatutory: true } })).toBe("holiday");
+    // A rest day moved next to a holiday follows the schedule: a rest day for
+    // someone who takes it, a workday for a shift worker rostered on it.
     expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: false, isStatutory: false } })).toBe("restDay");
-    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: false, isStatutory: false } })).toBe("restDay");
-    // A makeup working day is a workday, also on a weekend the schedule rests on.
-    expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: true } })).toBe("workday");
+    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: false, isStatutory: false } })).toBe("workday");
+    // A makeup working day follows the schedule too: a workday for someone
+    // who works it (also on a weekend), a rest day for a shift worker whose
+    // roster had it off.
+    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: true } })).toBe("workday");
+    expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: true } })).toBe("restDay");
     expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: true, isStatutory: false } })).toBe("workday");
   });
 
