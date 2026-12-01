@@ -22,7 +22,7 @@
       }
     }
   },
-  "outputSha256": "de45764aa4141c4238a499edc4598088109968ccdc9b6b3adad40e307ae8c974",
+  "outputSha256": "90a315bdac0587fccaff0c10dafe900e26e32b950e2e7aa124c9de5e8ff45103",
   "baseDatasetVersion": "holidays-0.83-public+holiday-cn-18c8f140-native-locales-v2",
   "chinaPredictions": [
     {
@@ -32,5 +32,11 @@
       "status": "user-approved-prediction",
       "sha256": "a8333d8e0f6315e792f36175a3632fc75b888c13f8a8476d42fb1bc30c75bd27"
     }
-  ]
+  ],
+  "chinaStatutoryHolidays": {
+    "path": "scripts/data/china-statutory-holidays.v1.json",
+    "version": "cn-statutory-v1",
+    "status": "reviewed-from-regulation",
+    "sha256": "e898e9457a2261e13ddfd5f99b86f13ea16aeaf05b34329604eee7f6447dfdf1"
+  }
 }

@@ -86,6 +86,9 @@ with tempfile.TemporaryDirectory() as directory:
     assert region["coveredFromYear"] == 2027 and region["coveredThroughYear"] == 2027
     path.write_text(json.dumps({"papers": [], "days": []}))
     assert generator.load_china(source) == ([], [])
+    region = generator.compact({"CN": rows}, "fixture", None, None, {"CN": [20271001]})["regions"]["CN"]
+    assert list(region) == ["coveredFromYear", "coveredThroughYear", "days", "statutoryDays"] and region["statutoryDays"] == [20271001]
+    assert "statutoryDays" not in generator.compact({"CN": rows}, "fixture")["regions"]["CN"]
     path.write_text(json.dumps({"papers": ["announcement-without-days"], "days": []}))
     try:
         generator.load_china(source, predictions)
@@ -95,4 +98,106 @@ with tempfile.TemporaryDirectory() as directory:
 print("official precedence and metadata removal verified")
 `], { encoding: "utf8" });
   expect(output).toContain("official precedence and metadata removal verified");
+});
+
+it("marks only the dates the regulation names as China's statutory holidays", () => {
+  const data = dataset();
+  const statutory = new Set(data.regions.CN.statutoryDays);
+  const year = (value) => [...statutory].filter((date) => Math.trunc(date / 10000) === value);
+  // National Day 2026: 1-3 October are statutory; 4-7 are rest days moved next to them.
+  expect(year(2026).filter((date) => date >= 20261001)).toEqual([20261001, 20261002, 20261003]);
+  expect(chinaYear(data, 2026).filter(([date, work]) => date >= 20261001 && work === 0)).toHaveLength(7);
+  // 11 days through 2024; 13 from 2025 (New Year's Eve and 2 May were added).
+  expect(year(2024)).toHaveLength(11);
+  expect(year(2025)).toHaveLength(13);
+  expect(year(2025)).toEqual(expect.arrayContaining([20250128, 20250502]));
+  expect(statutory.has(20240209)).toBe(false); // New Year's Eve 2024 was not statutory
+  expect(statutory.has(20130209)).toBe(true); // it was from 2008 through 2013
+  // 2007 still followed the 1999 regulation: three days in May, no Qingming.
+  expect(year(2007)).toEqual([20070101, 20070218, 20070219, 20070220, 20070501, 20070502, 20070503, 20071001, 20071002, 20071003]);
+  // A makeup working day is never statutory, and no other region carries the list.
+  const makeup = new Set(data.regions.CN.days.filter(([, work]) => work === 1).map(([date]) => date));
+  expect([...statutory].some((date) => makeup.has(date))).toBe(false);
+  expect(Object.entries(data.regions).filter(([, region]) => region.statutoryDays).map(([code]) => code)).toEqual(["CN"]);
+});
+
+// The first day of the lunar year, Dragon Boat and Mid-Autumn, written out
+// rather than computed. A computed lunar calendar is not an independent check:
+// `Intl`'s Chinese calendar puts the first day of 2027 on 7 February, a day
+// late (the new moon falls minutes before midnight in Beijing on the 6th),
+// and a list built with it carried the same mistake.
+const LUNAR = {
+  2007: [20070218], 2008: [20080207, 20080608, 20080914], 2009: [20090126, 20090528, 20091003],
+  2010: [20100214, 20100616, 20100922], 2011: [20110203, 20110606, 20110912], 2012: [20120123, 20120623, 20120930],
+  2013: [20130210, 20130612, 20130919], 2014: [20140131, 20140602, 20140908], 2015: [20150219, 20150620, 20150927],
+  2016: [20160208, 20160609, 20160915], 2017: [20170128, 20170530, 20171004], 2018: [20180216, 20180618, 20180924],
+  2019: [20190205, 20190607, 20190913], 2020: [20200125, 20200625, 20201001], 2021: [20210212, 20210614, 20210921],
+  2022: [20220201, 20220603, 20220910], 2023: [20230122, 20230622, 20230929], 2024: [20240210, 20240610, 20240917],
+  2025: [20250129, 20250531, 20251006], 2026: [20260217, 20260619, 20260925], 2027: [20270206, 20270609, 20270915],
+};
+const civil = (code) => Date.UTC(Math.trunc(code / 10000), Math.trunc(code / 100) % 100 - 1, code % 100);
+const shifted = (code, days) => {
+  const date = new Date(civil(code) + days * 86_400_000);
+  return date.getUTCFullYear() * 10000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+};
+
+it("lists each year's statutory days exactly as the regulation in force that year names them", () => {
+  const data = dataset();
+  const listed = (year) => data.regions.CN.statutoryDays.filter((date) => Math.trunc(date / 10000) === year);
+  for (let year = 2007; year <= 2027; year += 1) {
+    const [first, dragonBoat, midAutumn] = LUNAR[year];
+    // Spring Festival: the first three days through 2007 and from 2014; the
+    // eve and two days from 2008 through 2013; the eve and three days from 2025.
+    const spring = year <= 2007 || (year >= 2014 && year <= 2024) ? [0, 1, 2]
+      : year <= 2013 ? [-1, 0, 1] : [-1, 0, 1, 2];
+    // Qingming by the solar-term formula for this century.
+    const yy = year % 100;
+    const qingming = year * 10000 + 400 + Math.floor(yy * 0.2422 + 4.81) - Math.floor(yy / 4);
+    const expected = new Set([
+      year * 10000 + 101,
+      ...spring.map((offset) => shifted(first, offset)),
+      ...(year <= 2007 ? [501, 502, 503] : year >= 2025 ? [501, 502] : [501]).map((day) => year * 10000 + day),
+      ...(year <= 2007 ? [] : [qingming, dragonBoat, midAutumn]),
+      ...[1001, 1002, 1003].map((day) => year * 10000 + day),
+    ]);
+    expect(listed(year), `${year}`).toEqual([...expected].sort((a, b) => a - b));
+  }
+});
+
+it("has the Spring Festival days of the years with a published notice, the 2027 eve on 5 February included", () => {
+  const statutory = new Set(dataset().regions.CN.statutoryDays);
+  const spring = (year) => [...statutory].filter((date) => date > year * 10000 + 110 && date < year * 10000 + 301);
+  expect(spring(2025)).toEqual([20250128, 20250129, 20250130, 20250131]);
+  expect(spring(2026)).toEqual([20260216, 20260217, 20260218, 20260219]);
+  // The 2027 notice: off from 5 February (New Year's Eve, a Friday) to the 13th.
+  expect(spring(2027)).toEqual([20270205, 20270206, 20270207, 20270208]);
+  expect(statutory.has(20270209)).toBe(false);
+});
+
+it("keeps every statutory festival inside the days off its own notice gives it", () => {
+  const data = dataset();
+  const rows = new Map(data.regions.CN.days.map(([date, work, name]) => [date, [work, data.names[name]["zh-CN"]]]));
+  const named = (date, word) => rows.get(date)?.[0] === 0 && rows.get(date)[1].includes(word);
+  for (let year = 2008; year <= 2027; year += 1) {
+    const [first, dragonBoat, midAutumn] = LUNAR[year];
+    expect(named(first, "春节"), `first day ${year}`).toBe(true);
+    expect(named(dragonBoat, "端午"), `Dragon Boat ${year}`).toBe(true);
+    expect(named(midAutumn, "中秋"), `Mid-Autumn ${year}`).toBe(true);
+    // From 2025 the eve is statutory, so the notice must give it off: the
+    // check a list one day late fails (9 February 2027 is off, but the eve it
+    // would imply, 6 February, is the first day itself).
+    if (year >= 2025) expect(named(shifted(first, -1), "春节"), `eve ${year}`).toBe(true);
+  }
+  // The day before the first statutory Spring Festival day is never a day off
+  // of the same block from 2025 unless it is a moved rest day, and the block
+  // never starts after the eve.
+  for (const year of [2025, 2026, 2027]) {
+    const block = [...rows].filter(([date, [work, name]]) => Math.trunc(date / 10000) === year && work === 0 && name.includes("春节")).map(([date]) => date);
+    expect(Math.min(...block), `block ${year}`).toBeLessThanOrEqual(shifted(LUNAR[year][0], -1));
+  }
+});
+
+it("keeps the per-region Web files free of the statutory list, which only the native apps read", () => {
+  expect(JSON.parse(desktopHolidayFiles().get("CN.json"))).not.toHaveProperty("statutoryDays");
+  expect(staleDesktopHolidayFiles()).toEqual([]);
 });
