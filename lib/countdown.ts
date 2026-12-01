@@ -611,25 +611,101 @@ export function normalizeOvertimePayMultiplier(value: unknown): number {
 }
 
 /**
+ * Plan 030: which overtime setting a day without its own choice follows.
+ * `restDay` is a day the schedule left free; `holiday` is a statutory holiday.
+ */
+export type OvertimeDayKind = "workday" | "restDay" | "holiday";
+
+/** Plan 030: the three overtime pay settings, one per kind of day. */
+export interface OvertimePaySettings {
+  workday: number;
+  restDay: number;
+  holiday: number;
+}
+
+export const DEFAULT_OVERTIME_PAY_SETTINGS: OvertimePaySettings = {
+  workday: DEFAULT_OVERTIME_PAY_MULTIPLIER,
+  restDay: DEFAULT_OVERTIME_PAY_MULTIPLIER,
+  holiday: DEFAULT_OVERTIME_PAY_MULTIPLIER,
+};
+
+/**
+ * Plan 030: the kind of day. A statutory holiday comes first; everything else
+ * follows the schedule of that day. `holiday` is the day's entry in the
+ * bundled holiday data for the region the schedule of that day used, or null
+ * when there is no region, no data for the year or no entry for the day.
+ *
+ * - A day off is a statutory holiday when the region lists none
+ *   (`isStatutory` null: it has no rest days moved next to a holiday) or lists
+ *   this day.
+ * - A makeup working day and a rest day moved next to a holiday are not
+ *   decided here. A schedule that follows the holiday calendar already works
+ *   the first and rests on the second, so the schedule gives the same answer;
+ *   a roster that does not follow it (a shift worker rostered on the moved
+ *   rest day, or resting on the makeup day) is read as rostered.
+ */
+export function overtimeDayKind(params: {
+  isPlannedRestDay: boolean;
+  holiday?: { isWorkday: boolean; isStatutory?: boolean | null } | null;
+}): OvertimeDayKind {
+  const holiday = params.holiday;
+  if (holiday && !holiday.isWorkday && holiday.isStatutory !== false) return "holiday";
+  return params.isPlannedRestDay ? "restDay" : "workday";
+}
+
+/** Whether `value` is a multiplier as stored: 0, or 0.5 to 5 in 0.1 steps. */
+export function isOvertimePayMultiplier(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value)
+    && normalizeOvertimePayMultiplier(value) === value;
+}
+
+/**
+ * Plan 030: the multiplier one stretch of overtime is paid at. A multiplier
+ * chosen for that overtime wins and stays whatever the settings become. With
+ * none chosen (null, omitted or not a stored multiplier) the day's kind picks
+ * the setting. Every source of overtime uses this: a declaration, hours
+ * automation adopted past the plan, and work on a day the plan left free.
+ */
+export function resolveOvertimePayMultiplier(
+  chosen: unknown,
+  kind: OvertimeDayKind | null | undefined,
+  settings?: Partial<OvertimePaySettings> | null
+): number {
+  if (isOvertimePayMultiplier(chosen)) return chosen;
+  const setting = kind === "holiday" ? settings?.holiday
+    : kind === "restDay" ? settings?.restDay
+    : settings?.workday;
+  return normalizeOvertimePayMultiplier(setting ?? DEFAULT_OVERTIME_PAY_MULTIPLIER);
+}
+
+/**
  * 按原时薪线性外推的计薪比例。正常班次结束为 1；发生加班时可以大于 1。
  * 午休不在 segments 内，所以休息期间 elapsed 保持不变。
  *
  * `overtimeMultiplier` (plan 024) scales the effective time beyond the planned
  * end: (elapsed up to plannedEnd + m × elapsed beyond it) / planned duration.
  * 1 (the default) is bit-for-bit the unscaled `elapsed / planned`.
+ *
+ * `regularMultiplier` (plan 030) scales the time up to the planned end. A
+ * shift started on a day the plan left free is overtime from its first
+ * minute, so the caller passes that day's multiplier here as well and the
+ * running figure matches what Records pays for the day. 1 (the default)
+ * leaves the result bit-for-bit what it was.
  */
 export function calculateTimelinePayRatio(
   shift: ShiftTimeline,
   nowMs: number,
-  overtimeMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER
+  overtimeMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER,
+  regularMultiplier: number = DEFAULT_OVERTIME_PAY_MULTIPLIER
 ): number {
   const plannedDuration = getPlannedShiftDurationMs(shift);
   if (plannedDuration <= 0) return 0;
   const elapsed = getShiftElapsedMs(shift, nowMs);
   const multiplier = normalizeOvertimePayMultiplier(overtimeMultiplier);
-  if (multiplier === 1) return Math.max(0, elapsed / plannedDuration);
+  const regularScale = normalizeOvertimePayMultiplier(regularMultiplier);
+  if (multiplier === 1 && regularScale === 1) return Math.max(0, elapsed / plannedDuration);
   const regular = Math.min(elapsed, plannedDuration);
-  return Math.max(0, (regular + multiplier * (elapsed - regular)) / plannedDuration);
+  return Math.max(0, (regularScale * regular + multiplier * (elapsed - regular)) / plannedDuration);
 }
 
 /**

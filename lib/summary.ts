@@ -10,7 +10,9 @@ import {
   getMonthlySalaryEquivalent,
   isScheduledWorkday,
   isScheduledWorkdayInZone,
-  normalizeOvertimePayMultiplier,
+  resolveOvertimePayMultiplier,
+  type OvertimeDayKind,
+  type OvertimePaySettings,
   startOfCivilDayMs,
   type DailySalaryBasis,
   type WorkScheduleConfig,
@@ -98,10 +100,30 @@ export interface RecordsActualForecastDay {
   /** Immutable declarations can overlap, so the shared rule unions them. */
   overtimeSegments: RecordsSummarySegment[];
   /**
-   * Plan 024: the pay multiplier the day's latest overtime declaration chose
-   * (0 = unpaid). Omitted or invalid means 1, the original hourly rate.
+   * The pay multiplier chosen for this day's overtime (0 = unpaid), which
+   * stays whatever the settings become. Null, omitted or not a stored
+   * multiplier means none was chosen: the day follows the setting for its
+   * kind (plan 030; `resolveOvertimePayMultiplier`).
    */
   overtimePayMultiplier?: number | null;
+  /**
+   * Plan 030: which overtime setting the day follows when it chose no
+   * multiplier (`overtimeDayKind`). Omitted means a workday.
+   */
+  overtimeDayKind?: OvertimeDayKind | null;
+  /**
+   * Plan 030: what a full day paid on this date, for a day priced at the
+   * salary and schedule of its own time (an earlier job, or a month counted
+   * with the schedule then in force). It replaces the rate the period-wide
+   * salary would give this day. Omitted means that period-wide rate.
+   */
+  dailyPay?: number | null;
+  /**
+   * Plan 030: the usual planned day of the schedule in force on this date,
+   * the pay basis when the day has no plan of its own. Omitted means the
+   * period-wide `normalPlannedMs`.
+   */
+  normalPlannedMs?: number | null;
   /**
    * Plan 024: the hours the day's latest overtime declaration counts, which
    * replace the measured overtime length in statistics and pay. Omitted or
@@ -383,6 +405,11 @@ export function summarizeRecordsActualAndForecast(params: {
    * hourly rate this day implies (daily rate / these hours), linearly.
    */
   normalPlannedMs?: number | null;
+  /**
+   * Plan 030: the overtime pay settings, read as they are now for every day
+   * in the period, past months included. Omitted means 1 for every kind.
+   */
+  overtimePay?: Partial<OvertimePaySettings> | null;
   salaryRules?: {
     salaryAmount: string;
     salaryType: SalaryType;
@@ -457,21 +484,32 @@ export function summarizeRecordsActualAndForecast(params: {
         monthlySalary.amount, "monthly", monthlySalary.monthlyWorkingDays, monthlySalary.annualBonusMonths,
       ) !== null
     : usesHourlyPay ? hourlyRate !== null : params.dailySalary !== null;
+  let unpricedDays = 0;
+  let ownPricedDays = 0;
+  const validMs = (value: unknown): number | null =>
+    typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
   for (const day of params.days) {
     if (day.resolvedSegments.length === 0 && day.overtimeSegments.length === 0) continue;
     const plannedMs = mergedSegmentDuration(day.plannedSegments);
+    const ownDailyPay = typeof day.dailyPay === "number" && Number.isFinite(day.dailyPay) && day.dailyPay >= 0
+      ? day.dailyPay
+      : null;
+    const dayNormalPlannedMs = validMs(day.normalPlannedMs) ?? normalPlannedMs;
     // What a full day pays is measured against the planned day; a day the plan
     // left free uses the user's usual planned day instead, so overtime on it
     // pays the hourly rate that day implies rather than a whole daily rate.
-    const payBasisMs = plannedMs > 0 ? plannedMs : normalPlannedMs;
+    const payBasisMs = plannedMs > 0 ? plannedMs : dayNormalPlannedMs;
     // Hourly: the day is worth its own planned hours at the rate; a day with
     // no plan uses the usual planned day, else the hours it holds.
-    const rate = usesHourlyPay
+    const rate = ownDailyPay !== null
+      ? ownDailyPay
+      : usesHourlyPay
       ? hourlyRate === null
         ? null
         : hourlyRate * (payBasisMs > 0 ? payBasisMs : mergedSegmentDuration(day.resolvedSegments)) / 3_600_000
       : usesMonthlyPay ? monthlyDailyFor(day) : params.dailySalary;
-    if (rate === null) hasSalary = false;
+    if (rate === null) unpricedDays += 1;
+    else if (ownDailyPay !== null) ownPricedDays += 1;
     const isActual = day.actualKind === "corrected" || day.actualKind === "observed" || day.actualKind === "scheduled";
     if (isActual) {
       const regularSegments = day.actualKind !== "observed"
@@ -507,7 +545,9 @@ export function summarizeRecordsActualAndForecast(params: {
       const overtimeMs = Math.max(0, measuredWorkedMs - regularMs) * countScale;
       const workedMs = countScale === 1 ? measuredWorkedMs : regularMs + overtimeMs;
       actualOvertimeMs += countScale === 1 ? Math.max(0, workedMs - regularMs) : overtimeMs;
-      const multiplier = normalizeOvertimePayMultiplier(day.overtimePayMultiplier ?? 1);
+      const multiplier = resolveOvertimePayMultiplier(
+        day.overtimePayMultiplier, day.overtimeDayKind, params.overtimePay,
+      );
       if (workedMs > 0) {
         actualDays += 1;
         actualMs += workedMs;
@@ -547,6 +587,9 @@ export function summarizeRecordsActualAndForecast(params: {
     forecastPay += (rate ?? 0) * (payBasisMs > 0 ? forecastWorkMs / payBasisMs : 1);
   }
 
+  // A day without a rate hides the period's earnings. Days that bring their
+  // own daily pay need no period-wide salary.
+  hasSalary = unpricedDays === 0 && (hasSalary || ownPricedDays > 0);
   const actualEarnings = hasSalary && Number.isFinite(actualPay) ? actualPay : null;
   const forecastEarnings = hasSalary && Number.isFinite(forecastPay) ? forecastPay : null;
   const totalEarnings = actualEarnings === null || forecastEarnings === null

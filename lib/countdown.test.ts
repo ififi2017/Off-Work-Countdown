@@ -4,6 +4,9 @@ import {
   buildShiftTimeline,
   calculateTimelineProgress,
   calculateTimelinePayRatio,
+  isOvertimePayMultiplier,
+  overtimeDayKind,
+  resolveOvertimePayMultiplier,
   getShiftBounds,
   calculateProgress,
   getShiftDurationMs,
@@ -245,6 +248,13 @@ describe("segmented shift timeline", () => {
     expect(getActiveBreakEndAtMs(extended, at(18, 15))).toBe(at(18, 30));
     expect(overtimeElapsedMs(extended, at(19, 30))).toBe(1 * hour);
     expect(calculateTimelinePayRatio(extended, at(21), 2)).toBe((8 + 2 * 2.5) / 8);
+    // Plan 030: a shift on a day the plan left free is overtime from the start.
+    expect(calculateTimelinePayRatio(extended, at(21), 2, 2)).toBe((2 * 8 + 2 * 2.5) / 8);
+    expect(calculateTimelinePayRatio(extended, at(21), 1.5, 0)).toBe((1.5 * 2.5) / 8);
+    expect(calculateTimelinePayRatio(extended, at(21), 0, 0)).toBe(0);
+    expect(calculateTimelinePayRatio(extended, at(21), 2, 1)).toBe(calculateTimelinePayRatio(extended, at(21), 2));
+    expect(calculateTimelinePayRatio(extended, at(21), 1, 1)).toBe(calculateTimelinePayRatio(extended, at(21)));
+    expect(calculateTimelinePayRatio(extended, at(21), 1, 0.3)).toBe(calculateTimelinePayRatio(extended, at(21)));
   });
 
   it("ends lunch early: the next stretch starts now and the planned end stays", () => {
@@ -959,5 +969,54 @@ describe("overtime pay multiplier (plan 024)", () => {
     expect(comparison.unpaidRateDecreasePercent).toBeCloseTo((1 - 7 / 9) * 100);
     expect(overtimeRateComparison(extended, at(19), null)!.unpaidHourlyRate).toBeNull();
     expect(overtimeRateComparison(shift(), at(19), 700)).toBeNull();
+  });
+});
+
+describe("overtime pay by kind of day (plan 030)", () => {
+  it("puts a statutory holiday first and lets the schedule decide everything else", () => {
+    // No entry: the schedule decides.
+    expect(overtimeDayKind({ isPlannedRestDay: false })).toBe("workday");
+    expect(overtimeDayKind({ isPlannedRestDay: true })).toBe("restDay");
+    expect(overtimeDayKind({ isPlannedRestDay: true, holiday: null })).toBe("restDay");
+    // A day off in a region that lists no statutory days is a statutory holiday,
+    // on a weekday and on a weekend, rostered or not.
+    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: false } })).toBe("holiday");
+    expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: false, isStatutory: null } })).toBe("holiday");
+    // A region that lists them: a listed day is statutory.
+    expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: false, isStatutory: true } })).toBe("holiday");
+    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: false, isStatutory: true } })).toBe("holiday");
+    // A rest day moved next to a holiday follows the schedule: a rest day for
+    // someone who takes it, a workday for a shift worker rostered on it.
+    expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: false, isStatutory: false } })).toBe("restDay");
+    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: false, isStatutory: false } })).toBe("workday");
+    // A makeup working day follows the schedule too: a workday for someone
+    // who works it (also on a weekend), a rest day for a shift worker whose
+    // roster had it off.
+    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: true } })).toBe("workday");
+    expect(overtimeDayKind({ isPlannedRestDay: true, holiday: { isWorkday: true } })).toBe("restDay");
+    expect(overtimeDayKind({ isPlannedRestDay: false, holiday: { isWorkday: true, isStatutory: false } })).toBe("workday");
+  });
+
+  it("keeps a chosen multiplier and otherwise follows the setting for the day", () => {
+    const settings = { workday: 0, restDay: 2, holiday: 3 };
+    expect(resolveOvertimePayMultiplier(1.5, "restDay", settings)).toBe(1.5);
+    // Choosing 1 or unpaid is a choice too.
+    expect(resolveOvertimePayMultiplier(1, "holiday", settings)).toBe(1);
+    expect(resolveOvertimePayMultiplier(0, "holiday", settings)).toBe(0);
+    for (const none of [null, undefined, Number.NaN, 0.3, 5.1, 1.55, -1, "2"]) {
+      expect(resolveOvertimePayMultiplier(none, "workday", settings)).toBe(0);
+      expect(resolveOvertimePayMultiplier(none, "restDay", settings)).toBe(2);
+      expect(resolveOvertimePayMultiplier(none, "holiday", settings)).toBe(3);
+      expect(resolveOvertimePayMultiplier(none, null, settings)).toBe(0);
+    }
+    // No settings, a missing one or an invalid one is the usual rate.
+    expect(resolveOvertimePayMultiplier(null, "holiday")).toBe(1);
+    expect(resolveOvertimePayMultiplier(null, "holiday", { workday: 0 })).toBe(1);
+    expect(resolveOvertimePayMultiplier(null, "restDay", { workday: 0, restDay: 7, holiday: 3 })).toBe(1);
+  });
+
+  it("recognises a stored multiplier", () => {
+    expect([0, 0.5, 1, 1.5, 3, 5].every(isOvertimePayMultiplier)).toBe(true);
+    expect([0.3, 5.1, 1.55, -1, Number.NaN, null, "1"].some(isOvertimePayMultiplier)).toBe(false);
   });
 });
