@@ -29,10 +29,14 @@ export const EDITABLE_STATES = new Set([
 
 const PLATFORMS = new Set(["IOS", "MAC_OS", "TV_OS", "VISION_OS"]);
 const RELEASE_TYPES = new Set(["MANUAL", "AFTER_APPROVAL", "SCHEDULED"]);
+// APP_IPHONE_DUO is accepted by the live API (the iOS 3.2.2 and 3.2.3 iPhone
+// Duo sets were uploaded to it), though Apple's published OpenAPI spec 4.6.1
+// does not list it yet.
 const SCREENSHOT_TYPES = new Set([
   "APP_IPHONE_69",
   "APP_IPHONE_67",
   "APP_IPHONE_61",
+  "APP_IPHONE_DUO",
   "APP_IPHONE_65",
   "APP_IPHONE_58",
   "APP_IPHONE_55",

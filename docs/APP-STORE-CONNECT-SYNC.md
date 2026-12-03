@@ -212,6 +212,11 @@ Apple 明确说明第一步不会把内容送进审核队列，只有第二步�
 `886×1920`，并且必须带音轨——无声片用静音立体声 AAC 即可，缺音轨会被拒。不要仅凭
 设备营销名称改 API 枚举，尺寸与槽位要一起核对。
 
+iPhone Duo 的截图槽是 `APP_IPHONE_DUO`（3.2.2、3.2.3 都传过；Apple 公开的 OpenAPI 规格 4.6.1
+还没列出它）。尺寸见 Apple 的 Screenshot specifications：内屏 2007×2853、外屏 1398×2034。
+截至 2026-12，Apple 写明的 iPhone 必填尺寸是 Dynamic Island（中屏，1206×2622 或 1179×2556），
+6.9 英寸变为可选；它对应的 API 槽位要先用只读方式核对再写进配置。
+
 3.2.0 截图按用户确认覆盖全部 17 个 ASC locale：每种语言八张 iPhone 和八张 iPad，共 272 张，配置为 `app-store-connect/ios/3.2.0-screenshots.json`。该配置只同步截图，保留已有文案。用户更正本版不需要商店 App Preview，已单独移除全部 17 个本地化的预览视频；本版也不另做 App Review 视频。
 
 替换截图后，删掉该 locale 上不再使用的 display type（例如旧的 `APP_IPHONE_65`）。
