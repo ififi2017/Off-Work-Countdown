@@ -4,7 +4,7 @@
 
 - `macos/` 产出 Mac App Store 需要的 2880×1800，中英各六张。左文右图，右边舞台居中，主窗 / 迷你窗 / 小组件尺寸不同也能对齐。
 - `windows/` 产出微软商店用的 3840×2160（16:9，商店接受的最大档），19 种商店语言各五张，共九十五张。版式与 macOS 同源，没有小组件那张。
-- `ios/` 产出 iPhone 6.9 英寸 1320×2868 与 iPad 13 英寸 2064×2752，17 种商店语言各六张，共两百零四张。官方 Apple 机框叠在屏洞上。
+- iPhone、iPad、iPhone Duo 与 Apple Watch 的商店截图不在这里：原生应用源码移出本仓库时，`ios/` 这套流程跟着一起搬走了。本目录的 `brand.mjs` 和 `chrome.mjs` 仍被它共用。
 - `chrome-web-store/` 产出 Chrome 应用商店的 1280×800 截图（18 种商店语言各四张，连同该语言的
   详细说明按文件夹放好）、440×280 小宣传图、1400×560 大宣传图和 128×128 商店图标。
 - `xiaohongshu/` 产出小红书笔记图 1080×1440（3:4 竖版），中文三张。
@@ -145,17 +145,10 @@ Store 里预置了九月的出勤和木鱼数，月份、「今天」和迷你�
 补画交通灯），`mini: true` 是透明底的悬浮窗，`crop: true` 是桌面截图——目前只有
 小组件那张用它。
 
-## `macos/assets/` 与 `ios/frames/`
+## `macos/assets/`
 
 小组件是真机上的 SwiftUI 组件，`capture.mjs` 造不出来（它只会开无头浏览器截 Web
 界面）。所以那两张桌面截图作为固定素材放在 `macos/assets/`。
-
-iOS 官方机框来自 Apple Design Resources，放在 `ios/frames/`：
-
-- `iphone-17-pro-max-deep-blue.png`（1470×3000，屏洞 insets 75 / 66 / 75 / 66）
-- `ipad-pro-m5-13-inch-space-black-portrait.png`（2300×3000，屏洞 insets 118 / 124 / 118 / 124）
-
-许可见同目录的 `Apple Design Resources License.rtf`。框自带灵动岛，不要再另造。
 
 要换 macOS 小组件底图，按 `widget-en.jpg` / `widget-zh-CN.jpg` 覆盖即可，重跑
 `npm run shots:macos:compose` 就会用上。截图时连壁纸和 Dock 一起截——单独一块
@@ -177,8 +170,7 @@ iOS 官方机框来自 Apple Design Resources，放在 `ios/frames/`：
 ## 不进仓库的东西
 
 `raw/` 和 `out/` 是生成物，已在 `.gitignore` 里。排版中间页写在系统临时目录，
-不落进这个文件夹。要留成品就自己归档，别提交。（`macos/assets/` 和 `ios/frames/`
-是例外。）
+不落进这个文件夹。要留成品就自己归档，别提交。（`macos/assets/` 是例外。）
 
 Chrome 的用户目录刻意建在系统临时目录而不是这里：它里面带着 Chrome 自带扩展的
 JS，留在仓库里 `eslint .` 会去 lint 它们并报错——`.gitignore` 挡得住 git，挡不住
@@ -203,101 +195,8 @@ APFS 克隆共享文件块，`du` 的总量不能直接当成独占或可释放�
 
 ## iPhone 与 iPad
 
-一条命令完成 Debug 构建、模拟器布景、截图、排版与规格检查：
-
-```bash
-npm run shots:ios
-```
-
-需要本机安装 Xcode、iOS 模拟器运行时、Google Chrome，以及以下两个模拟器：
-
-- `iPhone 17 Pro Max`
-- `iPad Pro 13-inch (M5)`
-
-名字不同时可以覆盖：
-
-```bash
-IOS_SHOTS_IPHONE='你的 iPhone 模拟器名' \
-IOS_SHOTS_IPAD='你的 iPad 模拟器名' \
-npm run shots:ios
-```
-
-`ios/capture.mjs` 会先生成原生规则包，再把 Debug App 构建到系统临时目录。它只把
-已有的 DEBUG QA 值作为当前 App 进程的启动参数；不会写入用户持久设置，也不会把
-截图入口编进 Release。六张竖图是：
-
-1. 计时中（`qaDebugScenario=working`）
-2. 主屏幕小组件（欢迎页第 5 屏的系统表面）
-3. 午休（`qaDebugScenario=lunch`）
-
-4. 年度记录（`qaRecordsScale=year`）
-5. 人生画布（`qaRecordsScale=life`）
-6. 专注（`qaRoute=focus`、`qaFocusScenario=runningFocus`）
-
-原片按 `<语言词干>-1.png` 与 `<语言词干>-ipad-1.png` 落在 `ios/raw/`，词干见
-`capture.mjs` 的 `LANGUAGES`（`en` / `zh` / `zh-tw` / `ja` / `ko` / `de` / `es` /
-`fr` / `it` / `pt` / `ru` / `ar` / `hi` / `id` / `th` / `tr` / `vi`）。截图固定使用
-浅色外观、14:22 状态栏、满格网络和 100% 电量。
-
-`IOS_SHOTS_LANGUAGE` 收逗号分隔的列表，只重拍其中几种语言；`IOS_SHOTS_SKIP_INSTALL=1`
-沿用模拟器上已装的 QA 包，`IOS_SHOTS_REBOOT=1` 在需要 cfprefsd 重读偏好时重启模拟器
-（代价是通知授权被重置，专注页会重新弹权限弹窗）。
-
-只改宣传文案或画面排版时，无需重跑 Xcode：
-
-```bash
-npm run shots:ios:compose
-npm run shots:ios:validate
-```
-
-原片在别的目录时：
-
-```bash
-IOS_SHOTS_RAW_DIR='/path/to/raw' \
-IOS_SHOTS_OUT_DIR='/path/to/output' npm run shots:ios:compose
-IOS_SHOTS_OUT_DIR='/path/to/output' npm run shots:ios:validate
-```
-
-成品在 `ios/out/`。`zh-CN-iphone-01-timer.png` 这样的序号就是各语言、各设备上传到
-App Store Connect 的顺序。`ios/validate.mjs` 会确认两百零四张图尺寸正确且没有 alpha
-通道。`IOS_SHOTS_LAYOUT_PREVIEW=1` 允许缺原片的语言借用英文原片占位，用来在没拍全之前
-先看长文案在文案带里的排版；这种产物不能上传。
-
-`compose.mjs` 不再清空 `ios/out/`，好让你单独重排某几种语言。残留的旧文件由
-`validate.mjs` 当作 unexpected 报出来。
-
-当前尺寸来自 Apple 的 Screenshot specifications：竖版 iPhone 使用 6.9 英寸
-1320×2868（API 槽位仍是 `APP_IPHONE_67`），iPad 使用 13 英寸 2064×2752。
-
-生成完成后，用仓库内的 App Store Connect 同步脚手架上传。只给 `en-US`、`zh-Hans`、
-`zh-Hant` 配截图和 Preview，其余商店语言继承英文。先读
-`docs/APP-STORE-CONNECT-SYNC.md`；默认命令只显示差异，替换已有截图集还需要
-`--replace-screenshots`。App Preview 竖版是 `886×1920`，必须带音轨。
-
-### App Preview 素材（`IOS_SHOTS_MODE=previews`）
-
-```bash
-IOS_SHOTS_MODE=previews IOS_SHOTS_PLATFORM=iphone \
-  IOS_SHOTS_LANGUAGE=en,zh-CN node scripts/marketing-shots/ios/capture.mjs
-```
-
-原片落在 `ios/previews/raw/`（不进版本库），成品 `886×1920` 仍然是手工剪出来的那两
-个 `*-review-886x1920.mov`。`IOS_SHOTS_BEAT=1..6` 只录其中一拍，`IOS_SHOTS_SKIP_BUILD=1`
-沿用上一次的构建。种子和截图共用 `launch()`，所以片子和商店图描述的是同一个虚构的
-一天，薪资也永远是种子里那个 12000。
-
-默认只录四拍——计时、午休、记录周视图、专注。另外两拍是 `optIn`，要 `IOS_SHOTS_BEAT`
-点名才会跑，原因写在 `PREVIEW_BEATS` 里：
-
-- **人生视图（5）** 屏幕不动。`simctl io recordVideo` 按画面变化编码，同样按住八秒，
-  三次分别只录到 7.7s、2.75s、0.07s。它是一张图，用 `ios/raw/` 里的那张静帧在剪辑里
-  推镜头。
-- **锁屏（2）** 录不稳，而且模拟器把锁屏当作 luminance-reduced，实时活动画的是常亮
-  变体（"21 分钟"）而不是亮屏时跳秒的样子。
-
-录像时长是"画面动了多久"，不是"按住了多久"——脚本用它当校验，录不到东西会直接报错，
-而不是留下一个能播零点几秒的文件。
-
+iOS 的截图、App Preview 和机框随原生应用源码移出了本仓库，这里不再维护。下面小红书和
+竖屏宣传视频若要用 iOS 原片，用各自的 `*_RAW_DIR` 环境变量指过去。
 
 ## Chrome 应用商店
 

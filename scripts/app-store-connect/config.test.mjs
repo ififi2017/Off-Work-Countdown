@@ -99,6 +99,16 @@ describe("App Store Connect config", () => {
     expect(() => validateConfig(longKeywords)).toThrow(/maximum is 100/u);
   });
 
+  it("accepts iPhone Duo screenshot sets and rejects unknown display types", () => {
+    const duo = validConfig();
+    duo.localizations["en-US"].screenshots = { APP_IPHONE_DUO: ["duo-01.png"] };
+    expect(() => validateConfig(duo)).not.toThrow();
+
+    const unknown = validConfig();
+    unknown.localizations["en-US"].screenshots = { APP_IPHONE_FOLD: ["fold-01.png"] };
+    expect(() => validateConfig(unknown)).toThrow(/unsupported display type APP_IPHONE_FOLD/u);
+  });
+
   it("detects scaffold placeholders before an API call", () => {
     const config = validConfig();
     config.localizations["en-US"].description = "YOUR APP DESCRIPTION";
