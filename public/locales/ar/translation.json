@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "الأيام المتبقية: {{count}}",
   "widgetSuiteDaysUnit": "يوم",
   "widgetSuiteFinishAt": "الانتهاء {{time}}",
-  "widgetSuiteFocusAdd": "إضافة بومودورو",
+  "widgetSuiteFocusAdd": "جولة أخرى",
   "widgetSuiteFocusBlockDetail": "{{minutes}} د · {{title}}",
   "widgetSuiteFocusBreakNow": "في استراحة",
   "widgetSuiteFocusDescription": "كتلة التركيز الجارية والتالية، مع أدوات تحكم سريعة.",

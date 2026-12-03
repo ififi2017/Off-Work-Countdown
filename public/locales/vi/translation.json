@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "Số ngày còn lại: {{count}}",
   "widgetSuiteDaysUnit": "ngày",
   "widgetSuiteFinishAt": "Xong {{time}}",
-  "widgetSuiteFocusAdd": "Thêm một pomodoro",
+  "widgetSuiteFocusAdd": "Thêm một lượt",
   "widgetSuiteFocusBlockDetail": "{{minutes}} phút · {{title}}",
   "widgetSuiteFocusBreakNow": "Đang nghỉ",
   "widgetSuiteFocusDescription": "Khối tập trung đang chạy và khối tiếp theo, kèm điều khiển nhanh.",

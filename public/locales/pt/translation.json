@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "Dias restantes: {{count}}",
   "widgetSuiteDaysUnit": "dias",
   "widgetSuiteFinishAt": "Fim {{time}}",
-  "widgetSuiteFocusAdd": "Adicionar um pomodoro",
+  "widgetSuiteFocusAdd": "Mais uma rodada",
   "widgetSuiteFocusBlockDetail": "{{minutes}} min · {{title}}",
   "widgetSuiteFocusBreakNow": "Em pausa",
   "widgetSuiteFocusDescription": "Seu bloco de foco atual e o próximo, com controles rápidos.",
