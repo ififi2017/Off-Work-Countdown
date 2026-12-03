@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "Sisa hari: {{count}}",
   "widgetSuiteDaysUnit": "hari",
   "widgetSuiteFinishAt": "Selesai {{time}}",
-  "widgetSuiteFocusAdd": "Tambah pomodoro",
+  "widgetSuiteFocusAdd": "Tambah putaran",
   "widgetSuiteFocusBlockDetail": "{{minutes}} mnt · {{title}}",
   "widgetSuiteFocusBreakNow": "Sedang istirahat",
   "widgetSuiteFocusDescription": "Blok fokus yang berjalan dan berikutnya, dengan kontrol cepat.",

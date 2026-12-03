@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "Kalan gün: {{count}}",
   "widgetSuiteDaysUnit": "gün",
   "widgetSuiteFinishAt": "Bitiş {{time}}",
-  "widgetSuiteFocusAdd": "Pomodoro ekle",
+  "widgetSuiteFocusAdd": "Tur ekle",
   "widgetSuiteFocusBlockDetail": "{{minutes}} dk · {{title}}",
   "widgetSuiteFocusBreakNow": "Moladasın",
   "widgetSuiteFocusDescription": "Süren odak bloğun ve sıradaki, hızlı kontrollerle.",

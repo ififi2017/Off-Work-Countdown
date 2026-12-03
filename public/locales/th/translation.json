@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "จำนวนวันที่เหลือ: {{count}}",
   "widgetSuiteDaysUnit": "วัน",
   "widgetSuiteFinishAt": "เสร็จ {{time}}",
-  "widgetSuiteFocusAdd": "เพิ่มโพโมโดโร",
+  "widgetSuiteFocusAdd": "เพิ่มรอบ",
   "widgetSuiteFocusBlockDetail": "{{minutes}} นาที · {{title}}",
   "widgetSuiteFocusBreakNow": "กำลังพัก",
   "widgetSuiteFocusDescription": "บล็อกโฟกัสที่กำลังทำและช่วงถัดไป พร้อมปุ่มควบคุมด่วน",

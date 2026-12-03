@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "Осталось дней: {{count}}",
   "widgetSuiteDaysUnit": "дн.",
   "widgetSuiteFinishAt": "Конец {{time}}",
-  "widgetSuiteFocusAdd": "Добавить помодоро",
+  "widgetSuiteFocusAdd": "Добавить раунд",
   "widgetSuiteFocusBlockDetail": "{{minutes}} мин · {{title}}",
   "widgetSuiteFocusBreakNow": "Перерыв",
   "widgetSuiteFocusDescription": "Текущий блок фокуса и следующий, с быстрым управлением.",
