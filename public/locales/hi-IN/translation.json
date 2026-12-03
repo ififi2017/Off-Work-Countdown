@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "बचे दिन: {{count}}",
   "widgetSuiteDaysUnit": "दिन",
   "widgetSuiteFinishAt": "{{time}} पर पूरा",
-  "widgetSuiteFocusAdd": "राउंड जोड़ें",
+  "widgetSuiteFocusAdd": "एक और राउंड",
   "widgetSuiteFocusBlockDetail": "{{minutes}} मिनट · {{title}}",
   "widgetSuiteFocusBreakNow": "ब्रेक पर",
   "widgetSuiteFocusDescription": "चल रहा फ़ोकस ब्लॉक और अगला, त्वरित नियंत्रणों के साथ।",

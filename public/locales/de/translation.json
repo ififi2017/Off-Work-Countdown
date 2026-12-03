@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "Verbleibende Tage: {{count}}",
   "widgetSuiteDaysUnit": "Tage",
   "widgetSuiteFinishAt": "Ende {{time}}",
-  "widgetSuiteFocusAdd": "Runde hinzufügen",
+  "widgetSuiteFocusAdd": "Noch eine Runde",
   "widgetSuiteFocusBlockDetail": "{{minutes}} Min. · {{title}}",
   "widgetSuiteFocusBreakNow": "In der Pause",
   "widgetSuiteFocusDescription": "Dein laufender Fokusblock und der nächste, mit Schnellsteuerung.",

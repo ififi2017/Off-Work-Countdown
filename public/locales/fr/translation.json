@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "Jours restants : {{count}}",
   "widgetSuiteDaysUnit": "jours",
   "widgetSuiteFinishAt": "Fin {{time}}",
-  "widgetSuiteFocusAdd": "Ajouter une séance",
+  "widgetSuiteFocusAdd": "Encore une séance",
   "widgetSuiteFocusBlockDetail": "{{minutes}} min · {{title}}",
   "widgetSuiteFocusBreakNow": "En pause",
   "widgetSuiteFocusDescription": "Le bloc Focus en cours et le suivant, avec commandes rapides.",

@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "残り日数：{{count}}",
   "widgetSuiteDaysUnit": "日",
   "widgetSuiteFinishAt": "{{time}}に終了",
-  "widgetSuiteFocusAdd": "ラウンドを追加",
+  "widgetSuiteFocusAdd": "もう1ラウンド",
   "widgetSuiteFocusBlockDetail": "{{minutes}}分 · {{title}}",
   "widgetSuiteFocusBreakNow": "休憩中",
   "widgetSuiteFocusDescription": "進行中のフォーカスと次のブロックを、手早く操作。",

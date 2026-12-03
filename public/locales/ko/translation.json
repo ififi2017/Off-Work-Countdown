@@ -425,7 +425,7 @@
   "widgetSuiteDaysLeft": "남은 일수: {{count}}",
   "widgetSuiteDaysUnit": "일",
   "widgetSuiteFinishAt": "{{time}} 종료",
-  "widgetSuiteFocusAdd": "라운드 추가",
+  "widgetSuiteFocusAdd": "한 라운드 더",
   "widgetSuiteFocusBlockDetail": "{{minutes}}분 · {{title}}",
   "widgetSuiteFocusBreakNow": "휴식 중",
   "widgetSuiteFocusDescription": "진행 중인 집중과 다음 일정을 바로 제어해요.",
