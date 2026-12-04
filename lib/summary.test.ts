@@ -515,7 +515,8 @@ describe("records actual and forecast", () => {
         isActiveAnchor: false,
       }],
     });
-    expect(result.actual).toEqual({ days: 1, hours: 6, earnings: 600 });
+    // Plan 030 §4A.1a: the hours are what was worked; the pay is a whole day.
+    expect(result.actual).toEqual({ days: 1, hours: 6, earnings: 900 });
     expect(result.forecast.days).toBe(0);
   });
 
@@ -542,7 +543,7 @@ describe("records actual and forecast", () => {
         isActiveAnchor: false,
       }],
     });
-    expect(result.actual).toEqual({ days: 1, hours: 5, earnings: 500 });
+    expect(result.actual).toEqual({ days: 1, hours: 5, earnings: 700 });
   });
 
   it("uses the original planned duration as the corrected pay denominator", () => {
@@ -559,7 +560,23 @@ describe("records actual and forecast", () => {
         isActiveAnchor: false,
       }],
     });
-    expect(result.actual).toEqual({ days: 1, hours: 4, earnings: 400 });
+    // Plan 030 §4A.1a: a whole day at a daily salary, the hours as worked.
+    expect(result.actual).toEqual({ days: 1, hours: 4, earnings: 800 });
+    // An hourly wage still pays the hours, over the planned day.
+    const hourly = summarizeRecordsActualAndForecast({
+      dailySalary: null,
+      hourlyRate: 100,
+      asOfMs: 20 * hour,
+      days: [{
+        actualKind: "corrected",
+        resolvedSegments: [{ startAtMs: 9 * hour, endAtMs: 13 * hour }],
+        plannedSegments: [{ startAtMs: 9 * hour, endAtMs: 17 * hour }],
+        overtimeSegments: [],
+        observations: [],
+        isActiveAnchor: false,
+      }],
+    });
+    expect(hourly.actual).toEqual({ days: 1, hours: 4, earnings: 400 });
   });
 
   it("unions repeated overtime declarations instead of summing their overlap", () => {
@@ -976,7 +993,7 @@ describe("Records monthly salary accrues per scheduled workday", () => {
     expect(result.total.earnings).toBeCloseTo(10000 * 14 / 12, 8);
   });
 
-  it("splits actual and forecast by the day, and pays a part day by worked over planned", () => {
+  it("splits actual and forecast by the day, and pays a part day as a whole day", () => {
     const days = monthDays(2026, 9, "scheduled", 4);
     // Sep 1 was a 7 h correction of its 8 h plan.
     const corrected = {
@@ -990,7 +1007,8 @@ describe("Records monthly salary accrues per scheduled workday", () => {
     const result = run([corrected, ...days.slice(1)], monthlyRules, Date.UTC(2026, 8, 5));
     const daily = 10000 / 22;
     expect(result.actual.hours).toBe(7 + 3 * 8);
-    expect(result.actual.earnings).toBeCloseTo(daily * (7 / 8 + 3), 8);
+    // Plan 030 §4A.1a: a workday pays a whole day, however long it was.
+    expect(result.actual.earnings).toBeCloseTo(daily * 4, 8);
     expect(result.forecast.earnings).toBeCloseTo(daily * 18, 8);
   });
 
@@ -1077,9 +1095,12 @@ describe("forecast pays what the day holds (defect 6)", () => {
     }],
   });
 
-  it("pays half a day for half a day of leave or a shortened override", () => {
-    expect(forecast([{ startAtMs: 9 * hour, endAtMs: 13 * hour }]).forecast.earnings).toBe(400);
+  it("pays a whole day for a shortened day or leave, and as held for a day off", () => {
+    // Plan 030 §4A.1a: a shortened workday and logged leave pay a whole day.
+    expect(forecast([{ startAtMs: 9 * hour, endAtMs: 13 * hour }]).forecast.earnings).toBe(800);
     expect(forecast(planned).forecast.earnings).toBe(800);
+    expect(forecast([], { regularPay: "paidLeave" }).forecast).toEqual({ days: 0, hours: 0, earnings: 800 });
+    expect(forecast([{ startAtMs: 9 * hour, endAtMs: 13 * hour }], { regularPay: "asWorked" }).forecast.earnings).toBe(400);
   });
 
   it("pays an hourly wage by the hours held", () => {
@@ -1494,9 +1515,10 @@ describe("regular pay stops at the planned length of the day (plan 030 §4A)", (
     expect(longer.actualOvertimeHours).toBe(0);
   });
 
-  it("early and leaving early: below the cap, paid as worked", () => {
+  it("early and leaving early: a whole day (plan 030 §4A.1a)", () => {
     const short = summary([day([{ startAtMs: t(9, 49), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(18, 30) }])]);
-    expect(short.actual.earnings).toBeCloseTo(900 * 431 / 450, 9);
+    expect(short.actual.earnings).toBe(900);
+    expect(short.actual.hours * 60).toBeCloseTo(431, 9);
   });
 
   it("a day off worked has no plan and no cap: every hour is overtime", () => {
@@ -1539,6 +1561,125 @@ describe("regular pay stops at the planned length of the day (plan 030 §4A)", (
     const forecast = summary([day([{ startAtMs: t(9), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }], { actualKind: null })], 0);
     expect(forecast.forecast.earnings).toBe(900);
     const half = summary([day([{ startAtMs: t(10), endAtMs: t(13) }], { actualKind: null })], 0);
-    expect(half.forecast.earnings).toBeCloseTo(900 * 180 / 450, 9);
+    // Plan 030 §4A.1a: a shortened workday to come still pays a whole day.
+    expect(half.forecast.earnings).toBe(900);
+  });
+});
+
+describe("a workday pays a whole day, overtime on top (plan 030 §4A.1a)", () => {
+  const minute = 60_000;
+  const t = (h: number, m = 0) => (h * 60 + m) * minute;
+  type Day = Parameters<typeof summarizeRecordsActualAndForecast>[0]["days"][number];
+  type Params = Parameters<typeof summarizeRecordsActualAndForecast>[0];
+  // 10:00–19:00 with lunch 13:00–14:30: 450 minutes, 900 a day (2 a minute).
+  const planned = [{ startAtMs: t(10), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }];
+  const late = [{ startAtMs: t(10, 15), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }];
+  const threeHours = [{ startAtMs: t(19), endAtMs: t(22) }];
+  const day = (extra: Partial<Day> = {}): Day => ({
+    actualKind: "corrected",
+    resolvedSegments: late,
+    plannedSegments: planned,
+    overtimeSegments: [],
+    observations: [],
+    isActiveAnchor: false,
+    ...extra,
+  });
+  const summary = (days: Day[], asOfMs = t(30), base: Partial<Params> = {}) =>
+    summarizeRecordsActualAndForecast({ dailySalary: 900, asOfMs, normalPlannedMs: 450 * minute, days, ...base });
+  const earned = (extra: Partial<Day>, asOfMs?: number, base?: Partial<Params>) =>
+    summary([day(extra)], asOfMs, base).actual.earnings;
+
+  it("late in and three hours over: a whole day plus all three hours at the multiplier", () => {
+    expect(earned({ overtimeSegments: threeHours, overtimePayMultiplier: 0 })).toBe(900);
+    expect(earned({ overtimeSegments: threeHours, overtimePayMultiplier: 1 })).toBeCloseTo(900 + 360, 9);
+    expect(earned({ overtimeSegments: threeHours, overtimePayMultiplier: 1.5 })).toBeCloseTo(900 + 540, 9);
+    // Hours and overtime hours stay as worked.
+    const result = summary([day({ overtimeSegments: threeHours, overtimePayMultiplier: 0 })]);
+    expect(result.actual.hours * 60).toBeCloseTo(615, 9);
+    expect(result.actualOvertimeHours).toBe(3);
+  });
+
+  it("late in, early out, early in: a whole day, never more", () => {
+    expect(earned({ overtimePayMultiplier: 0 })).toBe(900);
+    const leftEarly = [{ startAtMs: t(10), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(16) }];
+    expect(earned({ resolvedSegments: leftEarly })).toBe(900);
+    const early = [{ startAtMs: t(9, 30), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }];
+    for (const multiplier of [0, 1, 2]) {
+      expect(earned({ resolvedSegments: early, overtimePayMultiplier: multiplier })).toBe(900);
+    }
+    // The same half hour declared as overtime is overtime.
+    expect(earned({
+      resolvedSegments: planned, overtimeSegments: [{ startAtMs: t(9, 30), endAtMs: t(10) }], overtimePayMultiplier: 1,
+    })).toBeCloseTo(960, 9);
+  });
+
+  it("counted overtime hours are what is paid on top", () => {
+    expect(earned({ overtimeSegments: threeHours, overtimeCountedMs: 10 * minute, overtimePayMultiplier: 1.5 }))
+      .toBeCloseTo(900 + 1.5 * 20, 9);
+  });
+
+  it("a planned day nobody worked and no leave was logged for pays nothing", () => {
+    const absent = summary([day({ actualKind: "observed", resolvedSegments: planned })]);
+    expect(absent.actual).toEqual({ days: 0, hours: 0, earnings: 0 });
+  });
+
+  it("an hourly wage pays the hours as before", () => {
+    const hourly = { dailySalary: null, hourlyRate: 120 };
+    expect(earned({ overtimeSegments: threeHours, overtimePayMultiplier: 1.5 }, undefined, hourly))
+      .toBeCloseTo(120 * (435 + 1.5 * 180) / 60, 9);
+    expect(earned({}, undefined, hourly)).toBeCloseTo(120 * 435 / 60, 9);
+    // A day priced at an hourly wage of its own time, likewise.
+    expect(earned({ dailyPay: 900, paysHourly: true })).toBeCloseTo(900 * 435 / 450, 9);
+    expect(earned({ dailyPay: 900 })).toBe(900);
+  });
+
+  it("logged leave pays a whole day, the other half worked or not, overtime on top", () => {
+    const whole = summary([day({ resolvedSegments: [], regularPay: "paidLeave" })]);
+    expect(whole.actual).toEqual({ days: 0, hours: 0, earnings: 900 });
+    const morning = [{ startAtMs: t(10), endAtMs: t(13) }];
+    const half = (resolvedSegments: Day["resolvedSegments"], extra: Partial<Day> = {}) =>
+      summary([day({ resolvedSegments, regularPay: "paidLeave", ...extra })]).actual;
+    expect(half(morning)).toEqual({ days: 1, hours: 3, earnings: 900 });
+    expect(half([{ startAtMs: t(11), endAtMs: t(13) }]).earnings).toBe(900);
+    expect(half([{ startAtMs: t(10), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(17) }]).earnings).toBe(900);
+    expect(half(morning, { actualKind: "observed" })).toEqual({ days: 0, hours: 0, earnings: 900 });
+    expect(half(morning, { overtimeSegments: [{ startAtMs: t(19), endAtMs: t(21) }], overtimePayMultiplier: 1.5 }).earnings)
+      .toBeCloseTo(900 + 1.5 * 240, 9);
+    // Leave still to come pays a whole day too.
+    const ahead = summary([day({ actualKind: null, resolvedSegments: [], regularPay: "paidLeave" })], 0);
+    expect(ahead.forecast).toEqual({ days: 0, hours: 0, earnings: 900 });
+    // An hourly wage pays only the hours of a day of leave.
+    expect(summary([day({ resolvedSegments: [], regularPay: "paidLeave" })], t(30), { dailySalary: null, hourlyRate: 120 })
+      .actual.earnings).toBe(0);
+  });
+
+  it("a holiday or a day marked not working pays as worked, as before", () => {
+    const asWorked = (extra: Partial<Day>) => earned({ regularPay: "asWorked", ...extra });
+    // Worked 10:00–18:00 on a weekday holiday: 480 minutes, capped at the plan.
+    expect(asWorked({ resolvedSegments: [{ startAtMs: t(10), endAtMs: t(18) }] })).toBe(900);
+    expect(asWorked({ resolvedSegments: [{ startAtMs: t(10), endAtMs: t(12) }] })).toBeCloseTo(240, 9);
+    expect(asWorked({ resolvedSegments: [], overtimeSegments: [{ startAtMs: t(19), endAtMs: t(21) }], overtimePayMultiplier: 2 }))
+      .toBeCloseTo(480, 9);
+    expect(summary([day({ regularPay: "asWorked", resolvedSegments: [] })]).actual.earnings).toBe(0);
+  });
+
+  it("a day with no plan is unchanged", () => {
+    const restDay = summary([day({
+      resolvedSegments: [], plannedSegments: [], overtimeSegments: [{ startAtMs: t(10), endAtMs: t(12) }],
+      overtimeDayKind: "restDay", overtimePayMultiplier: 1.5,
+    })]);
+    expect(restDay.actual.earnings).toBeCloseTo(900 * 1.5 * 120 / 450, 9);
+  });
+
+  it("a running day started late ends on the whole day, overtime on top", () => {
+    const running = (asOfMs: number) =>
+      summary([day({ isActiveAnchor: true, overtimeSegments: threeHours, overtimePayMultiplier: 1 })], asOfMs);
+    // 16:00: never below the time worked so far; the total is the whole day plus the overtime declared.
+    expect(running(t(16)).actual.earnings ?? 0).toBeGreaterThanOrEqual(2 * 255);
+    expect(running(t(16)).total.earnings).toBeCloseTo(900 + 360, 9);
+    // 19:00, the end of the day's hours: the whole day is earned.
+    expect(running(t(19)).actual.earnings).toBeCloseTo(900, 9);
+    expect(running(t(19)).total.earnings).toBeCloseTo(900 + 360, 9);
+    expect(running(t(20)).actual.earnings).toBeCloseTo(900 + 120, 9);
   });
 });

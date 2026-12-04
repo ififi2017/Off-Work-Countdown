@@ -130,10 +130,29 @@ export interface RecordsActualForecastDay {
    * invalid (not 0 to 24 hours) means the measured length.
    */
   overtimeCountedMs?: number | null;
+  /**
+   * How a planned day's regular time is paid, at a daily or monthly salary
+   * (plan 030 §4A.1a). Omitted or `wholeDay`: a whole day's pay once any of
+   * it is worked, however late it started or early it ended, never more.
+   * `paidLeave`: a day of leave the person logged, a whole day's pay whether
+   * or not the rest of it was worked. `asWorked`: the time worked, up to the
+   * planned length, for a day that asks for no work although it keeps its
+   * weekday's plan (a holiday, a day marked not working). Overtime is added
+   * on top in every case. Hourly pay and days with no plan ignore it.
+   */
+  regularPay?: RecordsRegularPay | null;
+  /**
+   * Plan 030: `dailyPay` comes from an hourly wage of the day's own time, so
+   * the day is paid as worked like any hourly day. Without `dailyPay` the
+   * period-wide salary type decides.
+   */
+  paysHourly?: boolean | null;
   observations: RecordsSummaryObservation[];
   /** Whether this civil date owns the currently running shift. */
   isActiveAnchor: boolean;
 }
+
+export type RecordsRegularPay = "wholeDay" | "paidLeave" | "asWorked";
 
 export interface RecordsActualForecastPart {
   days: number;
@@ -489,7 +508,8 @@ export function summarizeRecordsActualAndForecast(params: {
   const validMs = (value: unknown): number | null =>
     typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
   for (const day of params.days) {
-    if (day.resolvedSegments.length === 0 && day.overtimeSegments.length === 0) continue;
+    const holdsNoTime = day.resolvedSegments.length === 0 && day.overtimeSegments.length === 0;
+    if (holdsNoTime && day.regularPay !== "paidLeave") continue;
     const plannedMs = mergedSegmentDuration(day.plannedSegments);
     const ownDailyPay = typeof day.dailyPay === "number" && Number.isFinite(day.dailyPay) && day.dailyPay >= 0
       ? day.dailyPay
@@ -508,6 +528,14 @@ export function summarizeRecordsActualAndForecast(params: {
         ? null
         : hourlyRate * (payBasisMs > 0 ? payBasisMs : mergedSegmentDuration(day.resolvedSegments)) / 3_600_000
       : usesMonthlyPay ? monthlyDailyFor(day) : params.dailySalary;
+    // Plan 030 §4A.1a: at a daily or monthly salary a planned workday pays a
+    // whole day; hourly pay, days off and days with no plan pay as worked.
+    const paysHourly = ownDailyPay !== null ? day.paysHourly === true : usesHourlyPay;
+    const paysWholeDay = plannedMs > 0 && !paysHourly && day.regularPay !== "asWorked";
+    const wholeDayLeave = paysWholeDay && day.regularPay === "paidLeave";
+    // A day of leave that holds no time adds only its pay, and only where a
+    // whole day is paid; otherwise it is not there at all, as before.
+    if (holdsNoTime && !wholeDayLeave) continue;
     if (rate === null) unpricedDays += 1;
     else if (ownDailyPay !== null) ownPricedDays += 1;
     const isActual = day.actualKind === "corrected" || day.actualKind === "observed" || day.actualKind === "scheduled";
@@ -549,12 +577,32 @@ export function summarizeRecordsActualAndForecast(params: {
         day.overtimePayMultiplier, day.overtimeDayKind, params.overtimePay,
       );
       // Plan 030 §4A: regular time is paid up to the planned length of the
-      // day. Arriving early can make up the day; it never pays more than the
+      // day; an early start or lunch ended early never pays more than the
       // day. The hours stay as worked. A day with no plan has no cap.
       const paidRegularMs = plannedMs > 0 ? Math.min(regularMs, plannedMs) : regularMs;
+      // Plan 030 §4A.1a: a whole day once any of it is worked (or leave
+      // was logged), reached as the day's own hours run out, so a running
+      // day ends on the whole day; never less than the time already worked.
+      const resolvedMs = mergedSegmentDuration(day.resolvedSegments);
+      const resolvedDoneMs = mergedSegmentDuration(day.resolvedSegments.map(segment => ({
+        ...segment,
+        endAtMs: Math.min(segment.endAtMs, params.asOfMs),
+      })));
+      const shareDone = resolvedMs > 0 ? Math.min(1, resolvedDoneMs / resolvedMs) : 1;
+      const earnsWholeDay = paysWholeDay && (wholeDayLeave || regularMs > 0);
+      const wholeDayRegularMs = earnsWholeDay
+        ? Math.max(paidRegularMs, plannedMs * shareDone)
+        : paidRegularMs;
       if (workedMs > 0) {
         actualDays += 1;
         actualMs += workedMs;
+      }
+      if (paysWholeDay) {
+        if (workedMs > 0 || earnsWholeDay) {
+          const paidMs = wholeDayRegularMs + multiplier * (workedMs - regularMs);
+          actualPay += (rate ?? 0) * (paidMs / plannedMs);
+        }
+      } else if (workedMs > 0) {
         const paidMs = paidRegularMs + multiplier * (workedMs - regularMs);
         actualPay += (rate ?? 0) * (payBasisMs > 0 ? paidMs / payBasisMs : 1);
       }
@@ -574,7 +622,16 @@ export function summarizeRecordsActualAndForecast(params: {
         const futureMs = countScale === 1
           ? futureAllMs
           : futureRegularMs + Math.max(0, futureAllMs - futureRegularMs) * countScale;
-        if (futureMs > 0) {
+        if (paysWholeDay) {
+          // What is left of the whole day, and the overtime still to come.
+          const expectsWholeDay = wholeDayLeave || regularMs > 0 || futureRegularMs > 0;
+          const leftRegularMs = Math.max(0, (expectsWholeDay ? plannedMs : paidRegularMs) - wholeDayRegularMs);
+          if (futureMs > 0) {
+            if (workedMs <= 0) forecastDays += 1;
+            forecastMs += futureMs;
+          }
+          forecastPay += (rate ?? 0) * ((leftRegularMs + multiplier * (futureMs - futureRegularMs)) / plannedMs);
+        } else if (futureMs > 0) {
           if (workedMs <= 0) forecastDays += 1;
           forecastMs += futureMs;
           // What is still to come of the regular day pays only what the cap
@@ -589,6 +646,16 @@ export function summarizeRecordsActualAndForecast(params: {
       continue;
     }
     const forecastWorkMs = mergedSegmentDuration(day.resolvedSegments);
+    if (paysWholeDay && (wholeDayLeave || forecastWorkMs > 0)) {
+      // A workday to come, or leave logged for it, pays a whole day. Leave
+      // adds pay only: the days and hours stay what is worked.
+      if (forecastWorkMs > 0) {
+        forecastDays += 1;
+        forecastMs += forecastWorkMs;
+      }
+      forecastPay += rate ?? 0;
+      continue;
+    }
     if (forecastWorkMs <= 0) continue;
     forecastDays += 1;
     forecastMs += forecastWorkMs;
