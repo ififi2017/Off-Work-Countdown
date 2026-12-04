@@ -135,7 +135,8 @@ export interface RecordsActualForecastDay {
    * the usual rate, and only what lies beyond it is overtime pay. Omitted
    * means the planned length. Less on a day the person took off from its
    * plan: the part of the plan leave leaves, and 0 for a day off (a holiday,
-   * a day marked not working, a rest day) whatever its weekday's plan.
+   * a day marked not working) whatever its weekday's plan. A day with no plan
+   * ignores it: every hour past its regular segments is overtime.
    */
   fullDayMs?: number | null;
   observations: RecordsSummaryObservation[];
@@ -637,11 +638,9 @@ export function summarizeRecordsActualAndForecast(params: {
  * plan, whose every hour past its regular segments is overtime.
  */
 function fullDayWorkMs(day: RecordsActualForecastDay, plannedMs: number): number | null {
+  if (!(plannedMs > 0)) return null;
   const own = day.fullDayMs;
-  if (typeof own === "number" && Number.isFinite(own) && own >= 0) {
-    return plannedMs > 0 ? Math.min(own, plannedMs) : own;
-  }
-  return plannedMs > 0 ? plannedMs : null;
+  return typeof own === "number" && Number.isFinite(own) && own >= 0 ? Math.min(own, plannedMs) : plannedMs;
 }
 
 /**

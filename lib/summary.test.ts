@@ -1655,8 +1655,16 @@ describe("a day worked to its full length pays the whole day (plan 030 §4A)", (
       overtimeSegments: [{ startAtMs: t(10), endAtMs: t(12) }],
       overtimeDayKind: "restDay",
       overtimePayMultiplier: 0,
+      fullDayMs: 0,
     })]);
     expect(restDay.actual.earnings).toBe(0);
+    const startedOnRestDay = summary([day({
+      resolvedSegments: [{ startAtMs: t(10), endAtMs: t(12) }],
+      plannedSegments: [],
+      overtimePayMultiplier: 0,
+      fullDayMs: 0,
+    })]);
+    expect(startedOnRestDay.actual.earnings).toBeCloseTo(240, 9);
   });
 });
 
