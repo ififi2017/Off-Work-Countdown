@@ -130,6 +130,14 @@ export interface RecordsActualForecastDay {
    * invalid (not 0 to 24 hours) means the measured length.
    */
   overtimeCountedMs?: number | null;
+  /**
+   * The work that makes this a whole day's pay: worked time up to it pays at
+   * the usual rate, and only what lies beyond it is overtime pay. Omitted
+   * means the planned length. Less on a day the person took off from its
+   * plan: the part of the plan leave leaves, and 0 for a day off (a holiday,
+   * a day marked not working, a rest day) whatever its weekday's plan.
+   */
+  fullDayMs?: number | null;
   observations: RecordsSummaryObservation[];
   /** Whether this civil date owns the currently running shift. */
   isActiveAnchor: boolean;
@@ -548,14 +556,11 @@ export function summarizeRecordsActualAndForecast(params: {
       const multiplier = resolveOvertimePayMultiplier(
         day.overtimePayMultiplier, day.overtimeDayKind, params.overtimePay,
       );
-      // Plan 030 §4A: regular time is paid up to the planned length of the
-      // day. Arriving early can make up the day; it never pays more than the
-      // day. The hours stay as worked. A day with no plan has no cap.
-      const paidRegularMs = plannedMs > 0 ? Math.min(regularMs, plannedMs) : regularMs;
+      const fullDayMs = fullDayWorkMs(day, plannedMs);
       if (workedMs > 0) {
         actualDays += 1;
         actualMs += workedMs;
-        const paidMs = paidRegularMs + multiplier * (workedMs - regularMs);
+        const paidMs = paidWorkMs(workedMs, regularMs, fullDayMs, multiplier);
         actualPay += (rate ?? 0) * (payBasisMs > 0 ? paidMs / payBasisMs : 1);
       }
       if (day.isActiveAnchor || day.actualKind === "scheduled") {
@@ -577,12 +582,14 @@ export function summarizeRecordsActualAndForecast(params: {
         if (futureMs > 0) {
           if (workedMs <= 0) forecastDays += 1;
           forecastMs += futureMs;
-          // What is still to come of the regular day pays only what the cap
-          // leaves after the regular time already paid.
-          const paidFutureRegularMs = plannedMs > 0
-            ? Math.max(0, Math.min(futureRegularMs, plannedMs - paidRegularMs))
-            : futureRegularMs;
-          const paidFutureMs = paidFutureRegularMs + multiplier * (futureMs - futureRegularMs);
+          // What is still to come pays what the whole day will pay beyond
+          // what is already paid: a late start the rest of the day makes up
+          // is never taken off first.
+          const paidFutureMs = Math.max(
+            0,
+            paidWorkMs(workedMs + futureMs, regularMs + futureRegularMs, fullDayMs, multiplier) -
+              (workedMs > 0 ? paidWorkMs(workedMs, regularMs, fullDayMs, multiplier) : 0),
+          );
           forecastPay += (rate ?? 0) * (payBasisMs > 0 ? paidFutureMs / payBasisMs : (workedMs <= 0 ? 1 : 0));
         }
       }
@@ -623,6 +630,37 @@ export function summarizeRecordsActualAndForecast(params: {
       earnings: totalEarnings !== null && Number.isFinite(totalEarnings) ? totalEarnings : null,
     },
   };
+}
+
+/**
+ * The work that makes the day whole (`fullDayMs`), or null for a day with no
+ * plan, whose every hour past its regular segments is overtime.
+ */
+function fullDayWorkMs(day: RecordsActualForecastDay, plannedMs: number): number | null {
+  const own = day.fullDayMs;
+  if (typeof own === "number" && Number.isFinite(own) && own >= 0) {
+    return plannedMs > 0 ? Math.min(own, plannedMs) : own;
+  }
+  return plannedMs > 0 ? plannedMs : null;
+}
+
+/**
+ * Plan 030 §4A: the paid length of a day's work. Work up to a whole day
+ * (`fullDayMs`) pays at the usual rate, so overtime first makes up a day
+ * started late or left early; only what lies beyond the whole day is
+ * overtime pay, at the day's multiplier. Regular time past the whole day (an
+ * early start, lunch skipped or ended early) makes up the day but never pays
+ * more than it. Hours stay as worked.
+ */
+export function paidWorkMs(
+  workedMs: number,
+  regularMs: number,
+  fullDayMs: number | null,
+  multiplier: number
+): number {
+  if (fullDayMs === null) return regularMs + multiplier * Math.max(0, workedMs - regularMs);
+  return Math.min(workedMs, fullDayMs)
+    + multiplier * Math.max(0, workedMs - Math.max(regularMs, fullDayMs));
 }
 
 function mergedSegmentDuration(segments: RecordsSummarySegment[]): number {

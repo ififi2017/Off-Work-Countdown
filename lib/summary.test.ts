@@ -15,6 +15,7 @@ import {
   startOfWeek,
   startOfYear,
   summarize,
+  paidWorkMs,
   summarizeRecordsActualAndForecast,
 } from "./summary";
 import type { WorkScheduleConfig } from "./countdown";
@@ -1540,5 +1541,132 @@ describe("regular pay stops at the planned length of the day (plan 030 §4A)", (
     expect(forecast.forecast.earnings).toBe(900);
     const half = summary([day([{ startAtMs: t(10), endAtMs: t(13) }], { actualKind: null })], 0);
     expect(half.forecast.earnings).toBeCloseTo(900 * 180 / 450, 9);
+  });
+});
+
+describe("a day worked to its full length pays the whole day (plan 030 §4A)", () => {
+  const minute = 60_000;
+  const t = (h: number, m = 0) => (h * 60 + m) * minute;
+  type Day = Parameters<typeof summarizeRecordsActualAndForecast>[0]["days"][number];
+  // 10:00–19:00 with lunch 13:00–14:30: 450 minutes, 900 a day (2 a minute).
+  const planned = [{ startAtMs: t(10), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }];
+  const late = [{ startAtMs: t(10, 15), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }];
+  const day = (extra: Partial<Day> = {}): Day => ({
+    actualKind: "corrected",
+    resolvedSegments: late,
+    plannedSegments: planned,
+    overtimeSegments: [],
+    observations: [],
+    isActiveAnchor: false,
+    ...extra,
+  });
+  const threeHoursLate = [{ startAtMs: t(19), endAtMs: t(22) }];
+  const summary = (days: Day[], asOfMs = t(30)) =>
+    summarizeRecordsActualAndForecast({ dailySalary: 900, asOfMs, normalPlannedMs: 450 * minute, days });
+
+  it("late by 15 minutes and three hours late out, overtime unpaid: the whole day", () => {
+    const result = summary([day({ overtimeSegments: threeHoursLate, overtimePayMultiplier: 0 })]);
+    expect(result.actual.earnings).toBeCloseTo(900, 9);
+    // Hours and overtime hours stay as worked.
+    expect(result.actual.hours * 60).toBeCloseTo(615, 9);
+    expect(result.actualOvertimeHours).toBe(3);
+  });
+
+  it("late by 15 minutes and out on time: 15 minutes short", () => {
+    expect(summary([day({ overtimePayMultiplier: 0 })]).actual.earnings).toBeCloseTo(870, 9);
+  });
+
+  it("late by 15 minutes and three hours late out at 1.5: the whole day plus 2h45 at 1.5", () => {
+    const result = summary([day({ overtimeSegments: threeHoursLate, overtimePayMultiplier: 1.5 })]);
+    expect(result.actual.earnings).toBeCloseTo(900 + 2 * 165 * 1.5, 9);
+  });
+
+  it("in 30 minutes early and out on time: the whole day, and no more at any multiplier", () => {
+    const early = [{ startAtMs: t(9, 30), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(19) }];
+    for (const multiplier of [0, 1, 2]) {
+      expect(summary([day({ resolvedSegments: early, overtimePayMultiplier: multiplier })]).actual.earnings)
+        .toBeCloseTo(900, 9);
+    }
+    // The same 30 minutes declared as overtime pay at the multiplier.
+    const declared = (multiplier: number) => summary([day({
+      resolvedSegments: planned,
+      overtimeSegments: [{ startAtMs: t(9, 30), endAtMs: t(10) }],
+      overtimePayMultiplier: multiplier,
+    })]).actual.earnings;
+    expect(declared(0)).toBeCloseTo(900, 9);
+    expect(declared(1)).toBeCloseTo(960, 9);
+  });
+
+  it("in on time and out early: paid as worked", () => {
+    const short = [{ startAtMs: t(10), endAtMs: t(13) }, { startAtMs: t(14, 30), endAtMs: t(18, 30) }];
+    expect(summary([day({ resolvedSegments: short, overtimePayMultiplier: 0 })]).actual.earnings)
+      .toBeCloseTo(840, 9);
+  });
+
+  it("a running day started late is not docked while the rest of the day can make it up", () => {
+    const running = (overtimeSegments: Day["overtimeSegments"]) =>
+      summary([day({ isActiveAnchor: true, overtimeSegments, overtimePayMultiplier: 0 })], t(16));
+    const withOvertime = running(threeHoursLate);
+    // 16:00: 255 minutes worked so far, all paid.
+    expect(withOvertime.actual.earnings).toBeCloseTo(510, 9);
+    expect(withOvertime.total.earnings).toBeCloseTo(900, 9);
+    expect(withOvertime.forecast.earnings).toBeCloseTo(390, 9);
+    // Nothing declared yet: the day is still 15 minutes short.
+    expect(running([]).total.earnings).toBeCloseTo(870, 9);
+  });
+
+  it("counted overtime hours make up the day, not the measured ones", () => {
+    const counted = summary([day({
+      overtimeSegments: threeHoursLate,
+      overtimeCountedMs: 10 * minute,
+      overtimePayMultiplier: 0,
+    })]);
+    expect(counted.actual.earnings).toBeCloseTo(890, 9);
+    expect(counted.actualOvertimeHours * 60).toBeCloseTo(10, 9);
+  });
+
+  it("a day of leave or a day off is made whole only to what it still asked for", () => {
+    const morning = [{ startAtMs: t(10), endAtMs: t(13) }];
+    const evening = [{ startAtMs: t(19), endAtMs: t(21) }];
+    const halfLeave = (multiplier: number) => summary([day({
+      resolvedSegments: morning,
+      fullDayMs: 180 * minute,
+      overtimeSegments: evening,
+      overtimePayMultiplier: multiplier,
+    })]).actual.earnings;
+    expect(halfLeave(0)).toBeCloseTo(360, 9);
+    expect(halfLeave(1.5)).toBeCloseTo(360 + 1.5 * 240, 9);
+    // A weekday holiday keeps the weekday's plan as its pay basis, yet asks
+    // for no work: all of it is overtime at the holiday's multiplier.
+    const holiday = summary([day({
+      resolvedSegments: [],
+      fullDayMs: 0,
+      overtimeSegments: evening,
+      overtimeDayKind: "holiday",
+      overtimePayMultiplier: 2,
+    })]);
+    expect(holiday.actual.earnings).toBeCloseTo(480, 9);
+  });
+
+  it("a day with no plan is unchanged", () => {
+    const restDay = summary([day({
+      resolvedSegments: [],
+      plannedSegments: [],
+      overtimeSegments: [{ startAtMs: t(10), endAtMs: t(12) }],
+      overtimeDayKind: "restDay",
+      overtimePayMultiplier: 0,
+    })]);
+    expect(restDay.actual.earnings).toBe(0);
+  });
+});
+
+describe("paidWorkMs", () => {
+  it("makes up the whole day first, then pays the rest at the multiplier", () => {
+    expect(paidWorkMs(615, 435, 450, 0)).toBe(450);
+    expect(paidWorkMs(615, 435, 450, 1.5)).toBe(450 + 165 * 1.5);
+    expect(paidWorkMs(480, 480, 450, 2)).toBe(450);
+    expect(paidWorkMs(420, 420, 450, 2)).toBe(420);
+    expect(paidWorkMs(120, 0, null, 1.5)).toBe(180);
+    expect(paidWorkMs(120, 0, 0, 1.5)).toBe(180);
   });
 });
