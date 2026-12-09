@@ -124,7 +124,7 @@ import {
   overtimeStartMs,
   existingOvertimeRestMinutes,
   withoutOvertime,
-} from "./overtime-sheet-plan";
+} from "@/lib/overtime-sheet-plan";
 import { useTranslation } from "react-i18next";
 import { decodeShift, parseShareLanding, type ShareLanding as ShareLandingState } from "@/lib/share";
 import { ShareLanding } from "@/components/ShareLanding";
@@ -184,17 +184,17 @@ import {
 import type { DesktopUpdateCandidate } from "@/lib/desktop-updater";
 import { startSecondTick } from "@/lib/second-tick";
 import { localDateKey } from "@/lib/desktop-stats";
-import { buildWebCountdownStartShift } from "./web-countdown-start";
-import { webOvertimePresentation } from "./web-overtime-presentation";
+import { buildWebCountdownStartShift } from "@/lib/web-countdown-start";
+import { webOvertimePresentation } from "@/lib/web-overtime-presentation";
 import {
   clearWebOvertimeSession,
   readWebOvertimeSession,
   webOvertimeStorageKey,
   writeWebOvertimeSession,
-} from "./web-overtime-session";
+} from "@/lib/web-overtime-session";
 
-/** 下班前多久提醒。与 translation.json 里 "reminder" 的文案保持一致。 */
-const REMINDER_LEAD_MS = 15 * 60 * 1000;
+import { isWithinWebReminderLead, shouldSendWebReminder } from "@/lib/web-reminder";
+
 const notificationPrimerStorageKey = "desktopNotificationPrimerSeen";
 const DEFAULT_LUNCH_DURATION_MINUTES = 60;
 
@@ -936,7 +936,7 @@ export function OffWorkCountdown({
         setShiftOvertimeMultiplier(state.overtimeEndAtMs ? state.overtimePayMultiplier : null);
         setDesktopNotificationMode(state.notificationMode);
         reminderFiredRef.current =
-          getShiftEndAtMs(state) - Date.now() <= REMINDER_LEAD_MS;
+          isWithinWebReminderLead(getShiftEndAtMs(state), Date.now());
         setShowCountdown(true);
       })
       .catch(() => {
@@ -1101,7 +1101,7 @@ export function OffWorkCountdown({
         setEndTime(savedOvertime.endTime);
         setActiveShift(savedOvertime.shift);
         setShiftOvertimeMultiplier(savedOvertime.payMultiplier ?? null);
-        reminderFiredRef.current = getShiftEndAtMs(savedOvertime.shift) - Date.now() <= REMINDER_LEAD_MS;
+        reminderFiredRef.current = isWithinWebReminderLead(getShiftEndAtMs(savedOvertime.shift), Date.now());
         setShowCountdown(true);
       }
       return;
@@ -1116,7 +1116,7 @@ export function OffWorkCountdown({
       ? buildWebCountdownStartShift(shift.start, shift.end, new Date())
       : buildShiftTimeline(shift.start, shift.end, new Date()));
     const endAtMs = getShiftEndAtMs(timeline);
-    reminderFiredRef.current = endAtMs - Date.now() <= REMINDER_LEAD_MS;
+    reminderFiredRef.current = isWithinWebReminderLead(endAtMs, Date.now());
     setActiveShift({
       ...timeline,
     });
@@ -2053,9 +2053,12 @@ export function OffWorkCountdown({
           // 弹提醒。
           if (
             IS_WEB_BUILD &&
-            reminder &&
-            !reminderFiredRef.current &&
-            endAtMs - now.getTime() <= REMINDER_LEAD_MS
+            shouldSendWebReminder({
+              enabled: reminder,
+              alreadyFired: reminderFiredRef.current,
+              endAtMs,
+              nowMs: now.getTime(),
+            })
           ) {
             reminderFiredRef.current = true;
             void showNotification(t("offWorkReminder"), t("fifteenMinutesLeft"));
@@ -2109,7 +2112,7 @@ export function OffWorkCountdown({
       clearCurrentWebOvertime();
       // 开始时距下班已不足 15 分钟的话，直接标记为已提醒——否则倒计时的第一个
       // tick 就会立刻弹出「还有十五分钟」，而用户是刚点的开始，这属于打扰。
-      reminderFiredRef.current = endAtMs - now.getTime() <= REMINDER_LEAD_MS;
+      reminderFiredRef.current = isWithinWebReminderLead(endAtMs, now.getTime());
       completionTrackedRef.current = false;
       setActiveShift({
         ...shift,
@@ -2530,7 +2533,7 @@ export function OffWorkCountdown({
     if (extended.overtimeEndAtMs === null) return;
     setShiftOvertimeMultiplier(multiplier);
     setActiveShift(extended);
-    reminderFiredRef.current = overtimeEndAtMs - Date.now() <= REMINDER_LEAD_MS;
+    reminderFiredRef.current = isWithinWebReminderLead(overtimeEndAtMs, Date.now());
     completionTrackedRef.current = false;
     celebratedShiftRef.current = null;
     celebrationPendingRef.current = null;

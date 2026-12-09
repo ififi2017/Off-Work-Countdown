@@ -1,7 +1,7 @@
-import { siteConfig } from "@/config/site";
-
 // Pure share helpers: URL/UTM building, text composition, per-platform intent
-// URLs, and Web Share API feature detection. Kept framework-free for testing.
+// URLs, and Web Share API feature detection. Framework-free and free of site
+// config: callers pass the URL a link should open, so every Web front end
+// (classic and DoneAt 4.0 web) shares these rules.
 
 export type ShareMedium = "text" | "image";
 
@@ -57,15 +57,17 @@ export interface ShareUrlOptions {
 }
 
 // Build the promoted site URL with UTM params so shares are measurable in analytics.
-// 指向根路径而非某个语言：middleware 会把接收者带到他自己的语言版本。
+// `baseUrl` is where the link opens (the caller's site config, path included).
+// 指向不带语言的地址：接收者会被带到他自己的语言版本。
 // 带上班次后，对方打开即可直接看到同一个倒计时，而不是一个空表单。
 // 链接里只有 s（和回传时的 vs）两组上下班时间，没有名字、心情或薪资。
 export function buildShareUrl(
+  baseUrl: string,
   medium: ShareMedium,
   shift?: Shift,
   options: ShareUrlOptions = {}
 ): string {
-  const url = new URL(siteConfig.webAppUrl);
+  const url = new URL(baseUrl);
   url.searchParams.set("utm_source", "share");
   url.searchParams.set("utm_medium", medium);
   url.searchParams.set("utm_campaign", "countdown");
@@ -87,7 +89,31 @@ export interface ShareParams {
   shift: Shift | null;
   /** `vs`: the viewer's own shift, sent back in a reply. */
   viewerShift: Shift | null;
+  /** `g`: every shift of a group comparison, in joining order. */
+  group: Shift[] | null;
   from: ShareFrom | null;
+}
+
+/** The most shifts a `g` group link may carry. */
+export const SHARE_GROUP_MAX = 24;
+
+/**
+ * Reads `g`: shifts in the compact form, separated by commas. All or nothing:
+ * an empty value, an empty item, any item decodeShift rejects, or more than
+ * SHARE_GROUP_MAX items gives null. Repeated shifts are kept (two people may
+ * share hours).
+ */
+export function decodeShiftGroup(raw: string | null | undefined): Shift[] | null {
+  if (!raw) return null;
+  const items = raw.split(",");
+  if (items.length > SHARE_GROUP_MAX) return null;
+  const shifts: Shift[] = [];
+  for (const item of items) {
+    const shift = decodeShift(item);
+    if (!shift) return null;
+    shifts.push(shift);
+  }
+  return shifts;
 }
 
 /**
@@ -99,6 +125,7 @@ export interface ShareParams {
  * - When a key repeats, only its first value counts.
  * - `s` and `vs` each go through decodeShift: anything it rejects (missing,
  *   empty, padded, out of range, zero length) is null.
+ * - `g` goes through decodeShiftGroup: valid as a whole or null.
  * - `from` is exactly `share`, `reply` or `share-plan` (case-sensitive);
  *   anything else is null.
  * - The fields are independent: one invalid field never clears another, and
@@ -110,6 +137,7 @@ export function parseShareParams(search: string): ShareParams {
   return {
     shift: decodeShift(params.get("s")),
     viewerShift: decodeShift(params.get("vs")),
+    group: decodeShiftGroup(params.get("g")),
     from: (SHARE_FROM_VALUES as readonly string[]).includes(from ?? "") ? (from as ShareFrom) : null,
   };
 }

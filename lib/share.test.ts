@@ -7,32 +7,37 @@ import {
   SHARE_IMAGE_FILENAME,
   encodeShift,
   decodeShift,
+  decodeShiftGroup,
+  SHARE_GROUP_MAX,
   parseShareLanding,
   parseShareParams,
   type ShareParams,
   type SharePlatform,
 } from "./share";
+import { siteConfig } from "@/config/site";
 import { moods, defaultMood, getMood } from "./moods";
 import { trackedEvents, isTrackedEvent } from "./analytics-events";
 
+const base = "https://off.rainif.com/";
+
 describe("buildShareUrl", () => {
   it("appends UTM params for attribution", () => {
-    const url = buildShareUrl("text");
+    const url = buildShareUrl(base, "text");
     expect(url).toContain("utm_source=share");
     expect(url).toContain("utm_medium=text");
     expect(url).toContain("utm_campaign=countdown");
   });
 
   it("distinguishes text vs image medium", () => {
-    expect(buildShareUrl("image")).toContain("utm_medium=image");
+    expect(buildShareUrl(base, "image")).toContain("utm_medium=image");
   });
 
   it("produces a valid absolute URL", () => {
-    expect(() => new URL(buildShareUrl("text"))).not.toThrow();
+    expect(() => new URL(buildShareUrl(base, "text"))).not.toThrow();
   });
 
   it("lands on the Web App origin, never the official site", () => {
-    const url = buildShareUrl("text", { start: "09:00", end: "18:00" });
+    const url = buildShareUrl(siteConfig.webAppUrl, "text", { start: "09:00", end: "18:00" });
     expect(url.startsWith("https://off.rainif.com/")).toBe(true);
     expect(url).not.toContain("doneat.app");
     expect(formatShareDisplayUrl(url)).toBe("off.rainif.com");
@@ -81,19 +86,19 @@ describe("encodeShift / decodeShift", () => {
 
 describe("buildShareUrl with a shift", () => {
   it("carries the shift and a share marker", () => {
-    const url = buildShareUrl("text", { start: "09:00", end: "18:00" });
+    const url = buildShareUrl(base, "text", { start: "09:00", end: "18:00" });
     expect(url).toContain("s=0900-1800");
     expect(url).toContain("from=share");
   });
 
   it("omits shift params when no shift is given", () => {
-    const url = buildShareUrl("text");
+    const url = buildShareUrl(base, "text");
     expect(url).not.toContain("s=");
     expect(url).not.toContain("from=");
   });
 
   it("never leaks salary-related params", () => {
-    const url = buildShareUrl("image", { start: "22:00", end: "06:00" });
+    const url = buildShareUrl(base, "image", { start: "22:00", end: "06:00" });
     for (const leak of ["salary", "amount", "monthly", "daily", "earn"]) {
       expect(url.toLowerCase()).not.toContain(leak);
     }
@@ -105,7 +110,7 @@ describe("reply links", () => {
   const mine = { start: "09:00", end: "18:30" };
 
   it("round-trips s and vs through a reply link", () => {
-    const url = new URL(buildShareUrl("text", mine, { vs: theirs }));
+    const url = new URL(buildShareUrl(base, "text", mine, { vs: theirs }));
     expect(url.searchParams.get("s")).toBe("0900-1830");
     expect(url.searchParams.get("vs")).toBe("0900-1800");
     expect(url.searchParams.get("from")).toBe("reply");
@@ -113,13 +118,13 @@ describe("reply links", () => {
   });
 
   it("carries nothing but the two shifts", () => {
-    const url = new URL(buildShareUrl("image", mine, { vs: theirs }));
+    const url = new URL(buildShareUrl(base, "image", mine, { vs: theirs }));
     const keys = [...url.searchParams.keys()].filter((k) => !k.startsWith("utm_"));
     expect(keys.sort()).toEqual(["from", "s", "vs"]);
   });
 
   it("ignores an invalid vs, both when building and when opening", () => {
-    const built = new URL(buildShareUrl("text", mine, { vs: { start: "09:00", end: "09:00" } }));
+    const built = new URL(buildShareUrl(base, "text", mine, { vs: { start: "09:00", end: "09:00" } }));
     expect(built.searchParams.has("vs")).toBe(false);
     expect(built.searchParams.get("from")).toBe("share");
     expect(parseShareLanding("?s=0900-1830&vs=2500-1800&from=reply")).toEqual({ source: "share", shift: mine });
@@ -127,7 +132,7 @@ describe("reply links", () => {
   });
 
   it("keeps s and vs when both are the same shift", () => {
-    const url = new URL(buildShareUrl("text", theirs, { vs: theirs }));
+    const url = new URL(buildShareUrl(base, "text", theirs, { vs: theirs }));
     expect(url.searchParams.get("s")).toBe(url.searchParams.get("vs"));
     expect(parseShareLanding(url.search)).toEqual({ source: "reply", shift: theirs, vs: theirs });
   });
@@ -146,60 +151,81 @@ describe("parseShareParams", () => {
   const nine = { start: "09:00", end: "18:00" };
   const later = { start: "09:00", end: "18:30" };
   const night = { start: "22:00", end: "06:00" };
-  const none: ShareParams = { shift: null, viewerShift: null, from: null };
+  const none: ShareParams = { shift: null, viewerShift: null, group: null, from: null };
   const cases: [string, string, ShareParams][] = [
     // 正常的三种链接
-    ["share link", "?s=0900-1800&from=share", { shift: nine, viewerShift: null, from: "share" }],
-    ["reply link", "?s=0900-1830&vs=0900-1800&from=reply", { shift: later, viewerShift: nine, from: "reply" }],
-    ["plan link without a shift", "?from=share-plan", { shift: null, viewerShift: null, from: "share-plan" }],
-    ["overnight shift", "?s=2200-0600&from=share", { shift: night, viewerShift: null, from: "share" }],
-    ["s and vs are the same shift", "?s=0900-1800&vs=0900-1800&from=reply", { shift: nine, viewerShift: nine, from: "reply" }],
+    ["share link", "?s=0900-1800&from=share", { shift: nine, viewerShift: null, group: null, from: "share" }],
+    ["reply link", "?s=0900-1830&vs=0900-1800&from=reply", { shift: later, viewerShift: nine, group: null, from: "reply" }],
+    ["plan link without a shift", "?from=share-plan", { shift: null, viewerShift: null, group: null, from: "share-plan" }],
+    ["overnight shift", "?s=2200-0600&from=share", { shift: night, viewerShift: null, group: null, from: "share" }],
+    ["s and vs are the same shift", "?s=0900-1800&vs=0900-1800&from=reply", { shift: nine, viewerShift: nine, group: null, from: "reply" }],
     // 空和缺失
     ["empty string", "", none],
     ["only a question mark", "?", none],
-    ["no leading question mark", "s=0900-1800&from=share", { shift: nine, viewerShift: null, from: "share" }],
+    ["no leading question mark", "s=0900-1800&from=share", { shift: nine, viewerShift: null, group: null, from: "share" }],
     ["empty values", "?s=&vs=&from=", none],
     ["key without a value", "?s&from", none],
     // from 只认三个值，大小写敏感
-    ["unknown from", "?s=0900-1800&from=calculator", { shift: nine, viewerShift: null, from: null }],
-    ["upper-case from", "?s=0900-1800&from=SHARE", { shift: nine, viewerShift: null, from: null }],
-    ["from with spaces", "?s=0900-1800&from=%20share", { shift: nine, viewerShift: null, from: null }],
+    ["unknown from", "?s=0900-1800&from=calculator", { shift: nine, viewerShift: null, group: null, from: null }],
+    ["upper-case from", "?s=0900-1800&from=SHARE", { shift: nine, viewerShift: null, group: null, from: null }],
+    ["from with spaces", "?s=0900-1800&from=%20share", { shift: nine, viewerShift: null, group: null, from: null }],
     ["from=share_plan with underscore", "?from=share_plan", none],
-    ["missing from", "?s=0900-1800", { shift: nine, viewerShift: null, from: null }],
+    ["missing from", "?s=0900-1800", { shift: nine, viewerShift: null, group: null, from: null }],
     // s / vs 逐个用 decodeShift 校验，互不影响
-    ["invalid s keeps a valid vs", "?s=2500-1800&vs=0900-1800&from=reply", { shift: null, viewerShift: nine, from: "reply" }],
-    ["invalid vs keeps a valid s", "?s=0900-1830&vs=0900-0900&from=reply", { shift: later, viewerShift: null, from: "reply" }],
-    ["vs without s", "?vs=0900-1800&from=reply", { shift: null, viewerShift: nine, from: "reply" }],
-    ["vs on a share link is still read", "?s=0900-1800&vs=0900-1830&from=share", { shift: nine, viewerShift: later, from: "share" }],
-    ["s on a plan link is still read", "?s=0900-1800&from=share-plan", { shift: nine, viewerShift: null, from: "share-plan" }],
-    ["colon form is not accepted", "?s=09:00-18:00&from=share", { shift: null, viewerShift: null, from: "share" }],
-    ["minutes out of range", "?s=0960-1800&from=share", { shift: null, viewerShift: null, from: "share" }],
-    ["hour 24", "?s=0900-2400&from=share", { shift: null, viewerShift: null, from: "share" }],
-    ["trailing characters", "?s=0900-1800x&from=share", { shift: null, viewerShift: null, from: "share" }],
-    ["plus decodes to a space", "?s=+0900-1800&from=share", { shift: null, viewerShift: null, from: "share" }],
-    ["percent-encoded value is decoded", "?s=0900%2D1800&from=share", { shift: nine, viewerShift: null, from: "share" }],
+    ["invalid s keeps a valid vs", "?s=2500-1800&vs=0900-1800&from=reply", { shift: null, viewerShift: nine, group: null, from: "reply" }],
+    ["invalid vs keeps a valid s", "?s=0900-1830&vs=0900-0900&from=reply", { shift: later, viewerShift: null, group: null, from: "reply" }],
+    ["vs without s", "?vs=0900-1800&from=reply", { shift: null, viewerShift: nine, group: null, from: "reply" }],
+    ["vs on a share link is still read", "?s=0900-1800&vs=0900-1830&from=share", { shift: nine, viewerShift: later, group: null, from: "share" }],
+    ["s on a plan link is still read", "?s=0900-1800&from=share-plan", { shift: nine, viewerShift: null, group: null, from: "share-plan" }],
+    ["colon form is not accepted", "?s=09:00-18:00&from=share", { shift: null, viewerShift: null, group: null, from: "share" }],
+    ["minutes out of range", "?s=0960-1800&from=share", { shift: null, viewerShift: null, group: null, from: "share" }],
+    ["hour 24", "?s=0900-2400&from=share", { shift: null, viewerShift: null, group: null, from: "share" }],
+    ["trailing characters", "?s=0900-1800x&from=share", { shift: null, viewerShift: null, group: null, from: "share" }],
+    ["plus decodes to a space", "?s=+0900-1800&from=share", { shift: null, viewerShift: null, group: null, from: "share" }],
+    ["percent-encoded value is decoded", "?s=0900%2D1800&from=share", { shift: nine, viewerShift: null, group: null, from: "share" }],
     // 重复的键只看第一个
-    ["first s wins", "?s=0900-1800&s=0900-1830&from=share", { shift: nine, viewerShift: null, from: "share" }],
-    ["first invalid s still wins", "?s=bad&s=0900-1800&from=share", { shift: null, viewerShift: null, from: "share" }],
-    ["first from wins", "?from=calculator&from=share&s=0900-1800", { shift: nine, viewerShift: null, from: null }],
+    ["first s wins", "?s=0900-1800&s=0900-1830&from=share", { shift: nine, viewerShift: null, group: null, from: "share" }],
+    ["first invalid s still wins", "?s=bad&s=0900-1800&from=share", { shift: null, viewerShift: null, group: null, from: "share" }],
+    ["first from wins", "?from=calculator&from=share&s=0900-1800", { shift: nine, viewerShift: null, group: null, from: null }],
     // 其他参数忽略
     [
       "utm and unknown keys are ignored",
       "?utm_source=share&utm_medium=text&s=0900-1800&x=1&from=share",
-      { shift: nine, viewerShift: null, from: "share" },
+      { shift: nine, viewerShift: null, group: null, from: "share" },
     ],
     ["keys are case-sensitive", "?S=0900-1800&VS=0900-1830&From=share", none],
+    // g：三人以上的比较，整组有效或整组为 null，不影响其他字段
+    [
+      "group link",
+      "?s=0900-1800&g=0900-1800,0900-1830,2200-0600&from=reply",
+      { shift: nine, viewerShift: null, group: [nine, later, night], from: "reply" },
+    ],
+    ["group keeps repeated shifts", "?g=0900-1800,0900-1800&from=reply", { shift: null, viewerShift: null, group: [nine, nine], from: "reply" }],
+    ["group of one", "?g=0900-1800&from=reply", { shift: null, viewerShift: null, group: [nine], from: "reply" }],
+    ["one bad item voids the group", "?s=0900-1800&g=0900-1800,2500-1800&from=reply", { shift: nine, viewerShift: null, group: null, from: "reply" }],
+    ["empty item voids the group", "?g=0900-1800,,0900-1830&from=reply", { shift: null, viewerShift: null, group: null, from: "reply" }],
+    ["trailing comma voids the group", "?g=0900-1800,&from=reply", { shift: null, viewerShift: null, group: null, from: "reply" }],
+    ["spaces are not trimmed", "?g=0900-1800,%200900-1830&from=reply", { shift: null, viewerShift: null, group: null, from: "reply" }],
+    ["percent-encoded commas are read", "?g=0900-1800%2C0900-1830&from=reply", { shift: null, viewerShift: null, group: [nine, later], from: "reply" }],
+    ["empty g", "?g=&from=reply", { shift: null, viewerShift: null, group: null, from: "reply" }],
+    ["first g wins", "?g=bad&g=0900-1800&from=reply", { shift: null, viewerShift: null, group: null, from: "reply" }],
   ];
 
   it.each(cases)("%s", (_name, search, expected) => {
     expect(parseShareParams(search)).toEqual(expected);
   });
 
+  it("caps a group at SHARE_GROUP_MAX shifts", () => {
+    const full = Array.from({ length: SHARE_GROUP_MAX }, () => "0900-1800").join(",");
+    expect(decodeShiftGroup(full)).toHaveLength(SHARE_GROUP_MAX);
+    expect(decodeShiftGroup(`${full},0900-1800`)).toBeNull();
+  });
+
   it("reads exactly what buildShareUrl writes", () => {
-    const share = new URL(buildShareUrl("text", nine));
-    expect(parseShareParams(share.search)).toEqual({ shift: nine, viewerShift: null, from: "share" });
-    const reply = new URL(buildShareUrl("image", later, { vs: nine }));
-    expect(parseShareParams(reply.search)).toEqual({ shift: later, viewerShift: nine, from: "reply" });
+    const share = new URL(buildShareUrl(base, "text", nine));
+    expect(parseShareParams(share.search)).toEqual({ shift: nine, viewerShift: null, group: null, from: "share" });
+    const reply = new URL(buildShareUrl(base, "image", later, { vs: nine }));
+    expect(parseShareParams(reply.search)).toEqual({ shift: later, viewerShift: nine, group: null, from: "reply" });
   });
 });
 

@@ -14,7 +14,11 @@ The native apps consume, read-only, from this repository: the rules in `lib/`
 widget keys in `public/locales`, the widget UI in `src-tauri/macos-widget`,
 `assets/brand/AppIcon.icon` and `data/holidays/`. Changing behaviour or
 removing/renaming anything there also needs a matching native change after the
-submodule moves; say so in the PR.
+submodule moves; say so in the PR. The DoneAt 4.0 web app (`web.doneat.app`,
+public repository `doneat-web`) likewise pins this one as a submodule and reads
+`lib/` rules (`countdown`, `summary`, `share`, `web-reminder`, `web-*`,
+`overtime-sheet-plan`, `share-compare`); keep them framework- and
+site-config-free, and note its impact in the PR too.
 
 Chrome extension (`src-extension`) is a Manifest V3 toolbar popup. Its React
 entry reuses PC components and `lib/` rules, bundled by esbuild rather than
@@ -69,9 +73,10 @@ release gates. No rule, plan or script may depend on locally installed skills.
   event counters: no cookies, identifiers, IP/User-Agent storage or histories.
 - The approved 2026-11-12 exception permits Google AdSense (auto ads plus the
   `AdSenseUnit` slot) on the Web build in a browser tab, timer included:
-  never `/mini`, an installed PWA, Desktop, the extension or native apps.
-  Google's own consent message covers the EEA/UK/CH; hours and salary are never
-  passed to ads. Changing this needs the doneat.app privacy/FAQ/About copy.
+  never `/mini`, an installed PWA, Desktop, the extension, native apps or the
+  DoneAt 4.0 web app at `web.doneat.app`, which carries no ads. Google's own
+  consent message covers the EEA/UK/CH; hours and salary are never passed to
+  ads. Changing this needs the doneat.app privacy/FAQ/About copy.
 - The approved 2026-11-28 exception permits iOS/iPadOS to read HealthKit sleep
   analysis: that one type, read-only, opt-in through the system permission
   sheet. Figures read from Health are computed on-device at display time and
