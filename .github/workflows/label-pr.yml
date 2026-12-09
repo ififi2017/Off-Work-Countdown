@@ -3,11 +3,12 @@ name: Label PR
 # GitHub 生成的更新日志只按 label 分类（见 .github/release.yml），
 # 而 PR 标题一直是 conventional commit 格式，正好可以直接推导出 label。
 #
-# 这里用 pull_request_target 而不是 pull_request：后者对来自 fork 的 PR
-# 只会发一个只读 token，贴不上 label。代价是这个作业带写权限运行，因此
-# **绝不能检出 PR 的代码**——不 checkout，只读标题、只调 API。
+# 用 pull_request 而不是 pull_request_target：GitHub 从 2026-12 起默认禁止
+# 公开仓库的 pull_request_target（每次都是 startup failure）。代价是来自
+# fork 的 PR 只拿到只读 token、贴不上 label，所以只对本仓库分支开的 PR
+# 运行；fork 的 PR 需要时手动贴。作业依旧不 checkout，只读标题、只调 API。
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened]
 
 permissions:
@@ -15,6 +16,7 @@ permissions:
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Apply the label implied by the title prefix
