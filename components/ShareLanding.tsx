@@ -20,7 +20,7 @@ import {
   shareEndChoices,
   type CompareTile as Tile,
   type ShareComparison,
-} from "./share-compare";
+} from "@/lib/share-compare";
 
 // 分享落地页（from=share / reply / share-plan）。只有这一屏用 4.0 的奶油底、
 // 梅紫字和水位格；其余 Web 页面不变。只在 Web 构建里渲染。

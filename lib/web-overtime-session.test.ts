@@ -131,7 +131,7 @@ describe("Web overtime session", () => {
     writeWebOvertimeSession(storage, WEB_OVERTIME_STORAGE_KEY, session);
     const raw = values.get(WEB_OVERTIME_STORAGE_KEY)!;
     expect(raw).not.toMatch(/salary|secret|hideEarnings/);
-    const url = new URL(buildShareUrl("text", ownHours));
+    const url = new URL(buildShareUrl("https://off.rainif.com/", "text", ownHours));
     expect(url.searchParams.get("s")).toBe("0900-1700");
     expect(url.href).not.toMatch(/salary|secret|overtime/);
   });
