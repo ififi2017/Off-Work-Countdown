@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "{{count}} hari lagi",
   "widgetSuiteNoScheduleTitle": "Jam kerja belum diatur",
   "widgetSuiteNoScheduleDetail": "Setelah diatur, shift tiap hari muncul di sini.",
-  "widgetSuiteFullDays": "Hari penuh"
+  "widgetSuiteFullDays": "Hari penuh",
+  "webFourEntryLine": "DoneAt 4.0 versi web mengisi seluruh halaman dengan jadwal kerjamu hari ini.",
+  "webFourEntryAction": "Coba dengan jam ini"
 }

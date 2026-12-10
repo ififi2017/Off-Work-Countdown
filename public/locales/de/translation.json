@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "Noch {{count}} Tage",
   "widgetSuiteNoScheduleTitle": "Noch keine Arbeitszeiten",
   "widgetSuiteNoScheduleDetail": "Sobald sie eingerichtet sind, steht hier jeden Tag deine Schicht.",
-  "widgetSuiteFullDays": "Volle Tage"
+  "widgetSuiteFullDays": "Volle Tage",
+  "webFourEntryLine": "DoneAt 4.0 im Web füllt die ganze Seite mit deiner heutigen Schicht.",
+  "webFourEntryAction": "Mit diesen Zeiten ausprobieren"
 }

@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "仲有 {{count}} 日",
   "widgetSuiteNoScheduleTitle": "仲未設定返工時間",
   "widgetSuiteNoScheduleDetail": "設定後，呢度會顯示每日要返嘅班。",
-  "widgetSuiteFullDays": "滿格"
+  "widgetSuiteFullDays": "滿格",
+  "webFourEntryLine": "DoneAt 4.0 網頁版，成頁就係今日呢一格。",
+  "webFourEntryAction": "帶住呢個班次去睇睇"
 }

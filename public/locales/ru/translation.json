@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "Осталось дней: {{count}}",
   "widgetSuiteNoScheduleTitle": "Рабочие часы ещё не заданы",
   "widgetSuiteNoScheduleDetail": "Когда укажешь их, здесь будет смена на каждый день.",
-  "widgetSuiteFullDays": "Полные дни"
+  "widgetSuiteFullDays": "Полные дни",
+  "webFourEntryLine": "В веб-версии DoneAt 4.0 вся страница — это ваша сегодняшняя смена.",
+  "webFourEntryAction": "Попробовать с этими часами"
 }

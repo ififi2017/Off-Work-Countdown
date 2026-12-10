@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "{{count}}일 남음",
   "widgetSuiteNoScheduleTitle": "아직 근무 시간이 없어요",
   "widgetSuiteNoScheduleDetail": "설정하면 매일의 근무가 여기에 표시돼요.",
-  "widgetSuiteFullDays": "가득 찬 날"
+  "widgetSuiteFullDays": "가득 찬 날",
+  "webFourEntryLine": "DoneAt 4.0 웹 버전은 화면 전체가 오늘의 근무 시간이에요.",
+  "webFourEntryAction": "이 근무 시간으로 둘러보기"
 }
