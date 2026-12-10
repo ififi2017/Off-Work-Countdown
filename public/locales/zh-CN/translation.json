@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "还剩 {{count}} 天",
   "widgetSuiteNoScheduleTitle": "还没设置上班时间",
   "widgetSuiteNoScheduleDetail": "设置后，这里会显示每天要上的班。",
-  "widgetSuiteFullDays": "满格"
+  "widgetSuiteFullDays": "满格",
+  "webFourEntryLine": "DoneAt 4.0 网页版，整页就是今天这一格。",
+  "webFourEntryAction": "带着这个班次去看看"
 }

@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "الأيام المتبقية: {{count}}",
   "widgetSuiteNoScheduleTitle": "لم تُحدَّد ساعات العمل بعد",
   "widgetSuiteNoScheduleDetail": "بعد ضبطها، ستظهر هنا وردية كل يوم.",
-  "widgetSuiteFullDays": "أيام ممتلئة"
+  "widgetSuiteFullDays": "أيام ممتلئة",
+  "webFourEntryLine": "في DoneAt 4.0 للويب تملأ ورديتك اليوم الصفحة كلها.",
+  "webFourEntryAction": "جرّبه بهذه المواعيد"
 }

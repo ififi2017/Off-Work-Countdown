@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "Còn {{count}} ngày",
   "widgetSuiteNoScheduleTitle": "Chưa đặt giờ làm",
   "widgetSuiteNoScheduleDetail": "Khi đã đặt, ca làm mỗi ngày sẽ hiện ở đây.",
-  "widgetSuiteFullDays": "Ngày đầy"
+  "widgetSuiteFullDays": "Ngày đầy",
+  "webFourEntryLine": "DoneAt 4.0 bản web lấp đầy cả trang bằng ca làm hôm nay.",
+  "webFourEntryAction": "Thử với giờ làm này"
 }

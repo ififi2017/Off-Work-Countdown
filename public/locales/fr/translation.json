@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "Encore {{count}} jours",
   "widgetSuiteNoScheduleTitle": "Pas encore d’horaires",
   "widgetSuiteNoScheduleDetail": "Une fois vos horaires réglés, chaque journée s’affiche ici.",
-  "widgetSuiteFullDays": "Jours pleins"
+  "widgetSuiteFullDays": "Jours pleins",
+  "webFourEntryLine": "DoneAt 4.0 sur le web remplit toute la page avec votre journée.",
+  "webFourEntryAction": "Essayer avec ces horaires"
 }

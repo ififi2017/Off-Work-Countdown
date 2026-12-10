@@ -59,6 +59,7 @@ import { TimeSelector } from "./TimeSelector";
 import { LanguageSelector } from "./LanguageSelector";
 import { HeroScrollButton } from "./HeroScrollButton";
 import { NativeShowcase } from "./NativeShowcase";
+import { WebFourEntry } from "./WebFourEntry";
 import { ThemeToggle, Theme } from "./ThemeToggle";
 import { CountdownDisplay } from "./CountdownDisplay";
 import { Confetti } from "./Confetti";
@@ -4342,6 +4343,9 @@ export function OffWorkCountdown({
         )}
         </div>
       </Card>
+      {isWebPage && !showCountdown && !isSharedView && (
+        <WebFourEntry lang={lang} startTime={startTime} endTime={endTime} />
+      )}
       {isWebPage && !showCountdown && (
         <HeroScrollButton
           targetId="apps"

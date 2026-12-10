@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "Faltam {{count}} dias",
   "widgetSuiteNoScheduleTitle": "Nenhum horário ainda",
   "widgetSuiteNoScheduleDetail": "Depois de definido, o turno de cada dia aparece aqui.",
-  "widgetSuiteFullDays": "Dias cheios"
+  "widgetSuiteFullDays": "Dias cheios",
+  "webFourEntryLine": "O DoneAt 4.0 para a web preenche a página inteira com o turno de hoje.",
+  "webFourEntryAction": "Experimentar com estes horários"
 }

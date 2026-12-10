@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "{{count}} दिन बाकी",
   "widgetSuiteNoScheduleTitle": "काम के घंटे अभी सेट नहीं हैं",
   "widgetSuiteNoScheduleDetail": "सेट करने के बाद, हर दिन की शिफ़्ट यहाँ दिखेगी।",
-  "widgetSuiteFullDays": "भरे दिन"
+  "widgetSuiteFullDays": "भरे दिन",
+  "webFourEntryLine": "DoneAt 4.0 वेब पर पूरा पेज आज की आपकी शिफ़्ट बन जाता है।",
+  "webFourEntryAction": "इसी समय के साथ आज़माएँ"
 }

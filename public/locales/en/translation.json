@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "{{count}} days to go",
   "widgetSuiteNoScheduleTitle": "No Work Hours Yet",
   "widgetSuiteNoScheduleDetail": "Once they’re set, each day’s shift shows up here.",
-  "widgetSuiteFullDays": "Full Days"
+  "widgetSuiteFullDays": "Full Days",
+  "webFourEntryLine": "DoneAt 4.0 for the web fills the whole page with today’s shift.",
+  "webFourEntryAction": "Try it with these hours"
 }

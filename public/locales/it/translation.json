@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "Ancora {{count}} giorni",
   "widgetSuiteNoScheduleTitle": "Nessun orario ancora",
   "widgetSuiteNoScheduleDetail": "Una volta impostato, qui vedrai il turno di ogni giorno.",
-  "widgetSuiteFullDays": "Giorni pieni"
+  "widgetSuiteFullDays": "Giorni pieni",
+  "webFourEntryLine": "DoneAt 4.0 per il web riempie tutta la pagina con il turno di oggi.",
+  "webFourEntryAction": "Provalo con questi orari"
 }

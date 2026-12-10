@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "อีก {{count}} วัน",
   "widgetSuiteNoScheduleTitle": "ยังไม่ได้ตั้งเวลาทำงาน",
   "widgetSuiteNoScheduleDetail": "เมื่อตั้งแล้ว กะของแต่ละวันจะแสดงที่นี่",
-  "widgetSuiteFullDays": "วันเต็ม"
+  "widgetSuiteFullDays": "วันเต็ม",
+  "webFourEntryLine": "DoneAt 4.0 เวอร์ชันเว็บ ทั้งหน้าคือกะงานของวันนี้",
+  "webFourEntryAction": "ลองดูด้วยเวลานี้"
 }

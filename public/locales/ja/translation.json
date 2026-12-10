@@ -563,5 +563,7 @@
   "widgetSuiteDaysToGo": "あと{{count}}日",
   "widgetSuiteNoScheduleTitle": "勤務時間がまだ未設定です",
   "widgetSuiteNoScheduleDetail": "設定すると、毎日のシフトがここに表示されます。",
-  "widgetSuiteFullDays": "満タンの日"
+  "widgetSuiteFullDays": "満タンの日",
+  "webFourEntryLine": "DoneAt 4.0 ウェブ版は、ページ全体で今日のシフトを表します。",
+  "webFourEntryAction": "この勤務時間で試してみる"
 }
