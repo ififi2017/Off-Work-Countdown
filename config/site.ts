@@ -25,6 +25,10 @@ export const siteConfig = {
   webAppUrl,
   // 拆域前的字段名。新代码读 webAppUrl；留下别名以免旧调用和本地 worktree 立刻断。
   baseUrl: webAppUrl,
+  // Share links open on DoneAt 4.0 for the web (owner, 2026-12-09): every new
+  // share link points here, and old off.rainif.com share links redirect here
+  // (middleware.ts), query kept.
+  shareUrl: "https://web.doneat.app/share",
   officialSiteUrl: publicOrigin(
     process.env.NEXT_PUBLIC_OFFICIAL_SITE_URL,
     DEFAULT_OFFICIAL_SITE_URL

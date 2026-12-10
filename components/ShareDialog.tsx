@@ -146,7 +146,7 @@ export function ShareDialog({
   // Share text (with URL) for copy / native share, and the message-only variant
   // (emoji + line, no URL) for platform intent builders that append the URL.
   const shareUrl = useMemo(
-    () => buildShareUrl(siteConfig.webAppUrl, "text", shift, { vs: replyRef.current?.vs }),
+    () => buildShareUrl(siteConfig.shareUrl, "text", shift, { vs: replyRef.current?.vs }),
     [shift.start, shift.end, replyVs] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const message = reply
@@ -172,14 +172,14 @@ export function ShareDialog({
           mood,
           tiles: replying.tiles,
           footer: replying.footer,
-          url: buildShareUrl(siteConfig.webAppUrl, "image", shift, { vs: replying.vs }),
+          url: buildShareUrl(siteConfig.shareUrl, "image", shift, { vs: replying.vs }),
           rtl: replying.rtl,
         })
       : generateShareImage({
       timeLeft: isOff ? t("offWorkTime") : timeLeftRef.current,
       headline: isOff ? "" : t("shareImageHeadline"),
       siteName,
-      url: buildShareUrl(siteConfig.webAppUrl, "image", shift),
+      url: buildShareUrl(siteConfig.shareUrl, "image", shift),
       mood,
       format,
       progress: progressRef.current,

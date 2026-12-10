@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { config, middleware } from "./middleware";
+import { SHARE_REDIRECT_STATUS, config, middleware } from "./middleware";
 import { locales } from "./i18n-config";
 
 describe("locale middleware invocation boundary", () => {
@@ -19,9 +19,11 @@ describe("locale middleware invocation boundary", () => {
     }
   );
 
-  it.each(locales)("invokes middleware only for %s share links with a shift", (locale) => {
+  it.each(locales)("invokes middleware only for %s share links", (locale) => {
     expect(matches(`https://off.rainif.com/${locale}?s=0900-1800&from=share`)).toBe(true);
-    expect(matches(`https://off.rainif.com/${locale}/996?s=0900-1800`)).toBe(false);
+    expect(matches(`https://off.rainif.com/${locale}?from=share-plan`)).toBe(true);
+    expect(matches(`https://off.rainif.com/${locale}?s=0900-1800`)).toBe(false);
+    expect(matches(`https://off.rainif.com/${locale}/996?s=0900-1800&from=share`)).toBe(false);
   });
 
   it.each(["/.well-known/apple-app-site-association", "/og/share?s=0900-1800", "/api/e", "/_next/static/a.js", "/_next/image?url=x", "/static/a", "/licenses/LICENSE", "/showcase/demo.MP4", "/fonts/GeistVF.woff", "/icon-maskable-512x512.png", "/manifest.json?lang=de", "/locales/en/translation.json", "/ads.txt", "/sitemap-0.xml"])(
@@ -34,14 +36,14 @@ describe("locale middleware invocation boundary", () => {
 describe("locale redirect", () => {
   it("sends the root to the browser language, keeps the query and declares Vary", () => {
     const response = middleware(
-      new NextRequest("https://off.rainif.com/?s=0900-1800&from=share", {
+      new NextRequest("https://off.rainif.com/?s=0900-1800&utm_source=x", {
         headers: { "accept-language": "de-DE,de;q=0.9,en;q=0.8" },
       })
     );
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(
-      "https://off.rainif.com/de?s=0900-1800&from=share"
+      "https://off.rainif.com/de?s=0900-1800&utm_source=x"
     );
     expect(response.headers.get("vary")).toBe("Accept-Language, Cookie");
   });
@@ -66,20 +68,40 @@ describe("locale redirect", () => {
 
 });
 
-describe("shared link previews", () => {
-  it("rewrites a valid share or reply link to the shared page and keeps the query", () => {
-    for (const q of ["?s=0900-1800&from=share", "?s=0900-1830&vs=0900-1800&from=reply"]) {
-      const response = middleware(new NextRequest(`https://off.rainif.com/ja${q}`));
-      expect(response.headers.get("x-middleware-rewrite")).toBe(`https://off.rainif.com/ja/shared${q}`);
+describe("old share links move to DoneAt 4.0 for the web", () => {
+  const at = (path: string) => middleware(new NextRequest(`https://off.rainif.com${path}`, {
+    headers: { "accept-language": "ja" },
+  }));
+
+  it("starts as a temporary redirect, switched to 308 in one place", () => {
+    expect(SHARE_REDIRECT_STATUS).toBe(302);
+  });
+
+  it.each([
+    ["a share with a valid s", "?s=0900-1800&from=share&utm_source=share&utm_medium=text"],
+    ["a reply with vs", "?s=0900-1830&vs=0900-1800&from=reply"],
+    ["a group with g", "?g=0900-1800,1000-1900,0800-1700&from=share"],
+    ["a leave plan, with no shift", "?from=share-plan"],
+  ])("sends %s to web.doneat.app/share with the whole query", (_, q) => {
+    for (const path of ["/", "/ja", "/zh-TW"]) {
+      const response = at(`${path}${q}`);
+      expect(response.status).toBe(SHARE_REDIRECT_STATUS);
+      expect(response.headers.get("location")).toBe(`https://web.doneat.app/share${q}`);
     }
   });
 
-  it("leaves invalid or unmarked links on the static page", () => {
-    for (const q of ["?s=2500-1800&from=share", "?s=0900-1800", "?s=0900-1800&from=calculator"]) {
-      const response = middleware(new NextRequest(`https://off.rainif.com/ja${q}`));
-      expect(response.headers.get("x-middleware-rewrite")).toBeNull();
-      expect(response.headers.get("x-middleware-next")).toBe("1");
-    }
+  it.each([
+    ["an invalid s", "?s=2500-1800&from=share"],
+    ["a shift with no from", "?s=0900-1800"],
+    ["an unknown from", "?s=0900-1800&from=calculator"],
+    ["a group past 24", `?g=${Array(25).fill("0900-1800").join(",")}&from=share`],
+  ])("keeps %s on this site", (_, q) => {
+    expect(at(`/ja${q}`).headers.get("location")).toBeNull();
+    expect(at(`/${q}`).headers.get("location")).toBe(`https://off.rainif.com/ja${q}`);
+  });
+
+  it("moves only the home page: other pages with a share query stay", () => {
+    expect(at("/ja/996?s=0900-1800&from=share").headers.get("location")).toBeNull();
   });
 });
 
