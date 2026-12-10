@@ -1,24 +1,31 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { locales, defaultLocale, getBaseLanguage, Locale } from "./i18n-config";
-import { decodeShift } from "./lib/share";
+import { parseShareParams } from "./lib/share";
+import { siteConfig } from "./config/site";
 
 /**
- * A shared countdown link (`/{lang}?s=…&from=share|reply`) is rewritten to the
- * Web-only `/{lang}/shared` page, which renders the same app but gives link
- * previews a title and image for that clock-off time. The address bar keeps
- * the original URL. Invalid shifts keep the static page and its default card.
+ * How old share links leave for DoneAt 4.0 for the web. 302 while the move
+ * is new, so a mistake is not cached for good; the owner switches it to 308
+ * once it has held. The one place to change.
  */
-function sharedLinkRewrite(request: NextRequest): NextResponse | null {
-  const { pathname, searchParams } = request.nextUrl;
-  const lang = pathname.slice(1);
-  if (!locales.includes(lang as Locale)) return null;
-  const from = searchParams.get("from");
-  if (from !== "share" && from !== "reply") return null;
-  if (!decodeShift(searchParams.get("s"))) return null;
-  const url = request.nextUrl.clone();
-  url.pathname = `/${lang}/shared`;
-  return NextResponse.rewrite(url);
+export const SHARE_REDIRECT_STATUS: 302 | 308 = 302;
+
+/**
+ * A share link on this site (`/` or `/{lang}`, with `?s=…&from=share|reply`,
+ * a `g` group or `from=share-plan`) now opens on web.doneat.app/share, with
+ * the whole query kept. Only links the share landing can read move, by the
+ * same rules (lib/share parseShareParams); an invalid one stays here and
+ * opens this site's own page.
+ */
+function shareRedirect(request: NextRequest): NextResponse | null {
+  const { pathname, search } = request.nextUrl;
+  const lang = pathname.replace(/^\/|\/$/g, "");
+  if (lang && !locales.includes(lang as Locale)) return null;
+  const { from, shift, group } = parseShareParams(search);
+  const readable = from === "share-plan" || ((from === "share" || from === "reply") && (shift !== null || group !== null));
+  if (!readable) return null;
+  return NextResponse.redirect(`${siteConfig.shareUrl}${search}`, SHARE_REDIRECT_STATUS);
 }
 
 // 获取用户首选语言
@@ -96,12 +103,16 @@ export function middleware(request: NextRequest) {
   // 统一交给下面的逻辑：没有合法语言前缀就整体补上首选语言。这样 /faq 得到
   // /en/faq；而真正写错的 /xx/faq 会得到 /en/xx/faq 并 404，这是诚实的结果。
 
+  // Share links leave for web.doneat.app before any language redirect.
+  const moved = shareRedirect(request);
+  if (moved) return moved;
+
   // 检查 URL 是否已经包含有效的语言代码
   const pathnameHasLocale = locales.some(
     (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
   );
 
-  if (pathnameHasLocale) return sharedLinkRewrite(request) ?? NextResponse.next();
+  if (pathnameHasLocale) return NextResponse.next();
 
   // 获取用户首选语言
   const locale = getPreferredLanguage(request);
@@ -127,11 +138,11 @@ export const config = {
     // Keep locales literal: Next statically analyses matcher at build time.
     // middleware.test.ts checks every supported locale so this cannot drift.
     "/((?!api|og/|\\.well-known/|_next|static|favicon.ico|manifest.json|sw.js|workbox-[^/]+|locales|licenses/|emoji|robots.txt|sitemap.xml|llms.txt|baidu_verify_codeva-SXZydSeYe0.html|(?:en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)(?:/|$)|.*\\.[a-zA-Z0-9]+$).*)",
-    // Shared countdown links only: the locale root with a shift. Other locale
-    // pages still skip middleware entirely.
+    // Share links only: the locale root with a `from`, to move them to
+    // web.doneat.app. Other locale pages still skip middleware entirely.
     {
       source: "/:lang(en|zh-CN|zh-TW|zh-HK|ja|ko|fr|de|es|it|pt|ru|hi-IN|mr-IN|tr|ar|th|id|vi)",
-      has: [{ type: "query", key: "s" }],
+      has: [{ type: "query", key: "from" }],
     },
   ],
 };
