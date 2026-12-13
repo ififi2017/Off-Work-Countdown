@@ -1,11 +1,11 @@
 {
-  "metaTitle": "Calcolo ore di lavoro e orario di uscita — DoneAt",
-  "metaDescription": "Calcola a che ora esci partendo da orario di entrata, ore da fare e pausa, oppure quante ore vale un turno tolta la pausa non retribuita. Anche turni di notte. Gratis nel browser.",
+  "metaTitle": "Calcolo ore di lavoro con pausa e totale settimanale — DoneAt",
+  "metaDescription": "Inserisci entrata, uscita e pausa pranzo per calcolare le ore lavorate al giorno e alla settimana. Funziona anche per i turni di notte.",
   "heading": "Calcolo ore di lavoro",
-  "intro": "Scopri a che ora stacchi oggi o quante ore vale davvero un turno. Le pause non retribuite vengono tolte e i turni oltre la mezzanotte finiscono il giorno dopo.",
+  "intro": "Dalle 9 alle 18 con un’ora di pausa non retribuita lavori 8 ore al giorno e 40 ore in 5 giorni.",
   "backToApp": "Conto alla rovescia",
   "modeFinish": "A che ora stacco?",
-  "modeHours": "Quante ore?",
+  "modeHours": "Ore lavorate",
   "startLabel": "Entrata",
   "endLabel": "Uscita",
   "workLabel": "Ore da lavorare",
@@ -33,10 +33,12 @@
   "adTitle": "La fine della giornata, sempre sott’occhio",
   "adBody": "DoneAt fa il conto alla rovescia fino a fine turno nella schermata Home, sul computer e nella barra dei menu, ti avvisa prima di staccare e gestisce i turni a rotazione.",
   "adCta": "Scopri le app",
-  "howHeading": "Come si calcola",
+  "exampleHeading": "A che ora finisce un turno di 8 ore?",
+  "exampleHint": "Ogni colonna indica una diversa durata della pausa non retribuita. Scegli un orario di uscita per provare quel turno.",
+  "howHeading": "Come calcolare le ore di lavoro settimanali",
   "howBody": [
-    "Le ore lavorate sono il tempo dall’entrata all’uscita meno la pausa non retribuita. Se l’uscita è prima dell’entrata, il turno supera la mezzanotte e finisce il giorno dopo.",
-    "L’orario di uscita è l’entrata più le ore da lavorare più la pausa. Tutto viene calcolato nel browser; quello che inserisci non viene inviato da nessuna parte."
+    "Sottrai la pausa non retribuita dal tempo tra entrata e uscita. Se finisci dopo mezzanotte, il calcolo considera l’uscita del giorno successivo. Per una pausa retribuita scegli «Nessuna».",
+    "Il totale settimanale presuppone lo stesso orario per ogni giorno selezionato. Se invece conosci le ore da lavorare, scegli «A che ora stacco?» per calcolare l’orario di uscita."
   ],
   "presetsHeading": "Orari comuni"
 }

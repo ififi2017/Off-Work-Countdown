@@ -33,6 +33,8 @@
   "adTitle": "Giờ tan ca luôn trong tầm mắt",
   "adBody": "DoneAt đếm ngược đến cuối ca trên màn hình chính, máy tính và thanh menu, nhắc bạn trước khi về và sắp xếp được ca xoay vòng.",
   "adCta": "Xem ứng dụng",
+  "exampleHeading": "Ca làm 8 tiếng kết thúc lúc mấy giờ?",
+  "exampleHint": "Mỗi cột tương ứng với một khoảng nghỉ không lương khác nhau. Chọn giờ tan làm để thử ca đó.",
   "howHeading": "Cách tính",
   "howBody": [
     "Giờ làm là thời gian từ lúc vào đến lúc tan ca trừ đi giờ nghỉ không lương. Nếu giờ tan ca sớm hơn giờ vào làm, ca đó qua nửa đêm và kết thúc vào hôm sau.",

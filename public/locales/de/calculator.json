@@ -1,11 +1,11 @@
 {
-  "metaTitle": "Feierabendrechner: Wann habe ich Feierabend? — DoneAt",
-  "metaDescription": "Wann habe ich Feierabend? Arbeitsbeginn, Stunden und Pause eingeben – oder Schichtdauer nach unbezahlter Pause berechnen. Auch Nachtschicht, gratis.",
-  "heading": "Feierabendrechner & Arbeitszeitrechner",
-  "intro": "Sieh, wann heute Feierabend ist oder wie viele Stunden eine Schicht wirklich hat. Unbezahlte Pausen werden abgezogen, Schichten über Mitternacht enden am nächsten Tag.",
-  "backToApp": "Countdown",
-  "modeFinish": "Wann ist Feierabend?",
-  "modeHours": "Wie viele Stunden?",
+  "metaTitle": "Feierabendrechner mit Pause und Countdown — DoneAt",
+  "metaDescription": "Wann habe ich Feierabend? Gib Arbeitsbeginn, Arbeitszeit und Pause ein. Vergleiche 8-Stunden-Tage mit 30 oder 60 Minuten Pause und starte den Countdown.",
+  "heading": "Wann habe ich Feierabend?",
+  "intro": "Bei Arbeitsbeginn um 8 Uhr, 8 Stunden Arbeit und 30 Minuten Pause hast du um 16:30 Uhr Feierabend.",
+  "backToApp": "Feierabend-Countdown",
+  "modeFinish": "Feierabend",
+  "modeHours": "Arbeitszeit",
   "startLabel": "Beginn",
   "endLabel": "Ende",
   "workLabel": "Arbeitszeit",
@@ -33,10 +33,12 @@
   "adTitle": "Den Feierabend immer im Blick",
   "adBody": "DoneAt zählt auf dem Home-Bildschirm, am Computer und in der Menüleiste bis zum Feierabend herunter, erinnert dich vor Schichtende und plant wechselnde Schichten.",
   "adCta": "Zu den Apps",
-  "howHeading": "So wird gerechnet",
+  "exampleHeading": "Wann ist nach 8 Stunden Feierabend?",
+  "exampleHint": "Wähle eine Endzeit für 0, 30 oder 60 Minuten unbezahlte Pause.",
+  "howHeading": "Wie berechne ich meinen Feierabend?",
   "howBody": [
-    "Die Arbeitszeit ist die Zeit von Beginn bis Ende minus unbezahlte Pause. Liegt das Ende vor dem Beginn, geht die Schicht über Mitternacht und endet am nächsten Tag.",
-    "Der Feierabend ist der Arbeitsbeginn plus Arbeitszeit plus Pause. Alles wird in deinem Browser berechnet; deine Eingaben werden nirgendwohin gesendet."
+    "Der Feierabendrechner addiert deine Arbeitszeit und die unbezahlte Pause zum Arbeitsbeginn. Eine bezahlte Pause ist schon Teil der Arbeitszeit. Wähle dafür „Keine“.",
+    "Kennst du Beginn und Ende schon? Unter „Arbeitszeit“ siehst du deine Arbeitszeit pro Tag und Woche nach Abzug der Pause. Liegt das Ende vor dem Beginn, zählt der Rechner über Mitternacht hinaus."
   ],
   "presetsHeading": "Übliche Arbeitszeiten"
 }

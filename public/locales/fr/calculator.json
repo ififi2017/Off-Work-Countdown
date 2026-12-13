@@ -33,6 +33,8 @@
   "adTitle": "La fin de votre journée, toujours sous les yeux",
   "adBody": "DoneAt affiche le compte à rebours jusqu’à la fin de votre poste sur l’écran d’accueil, l’ordinateur et la barre des menus, vous prévient avant de partir et gère les plannings tournants.",
   "adCta": "Voir les applications",
+  "exampleHeading": "À quelle heure finit une journée de 8 h ?",
+  "exampleHint": "Chaque colonne correspond à une durée de pause non payée. Choisissez une heure de fin pour essayer cet horaire.",
   "howHeading": "Comment c’est calculé",
   "howBody": [
     "Les heures travaillées correspondent au temps entre le début et la fin, moins la pause non payée. Si l’heure de fin est plus tôt que l’heure de début, le poste passe minuit et se termine le lendemain.",

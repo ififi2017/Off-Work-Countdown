@@ -25,6 +25,8 @@ export const trackedEvents = [
   "preset_start",
   /** 从工时计算器把算出的时刻带进倒计时。 */
   "calculator_start",
+  /** 点选工时示例，只计次数，不传入选中的时刻或休息时长。 */
+  "calculator_example_apply",
   /** 工时计算器里的 DoneAt App 推荐被点击。 */
   "calculator_app_open",
   /** 在表单里自己点了开始倒计时。 */

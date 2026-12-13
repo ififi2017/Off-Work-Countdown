@@ -33,6 +33,8 @@
   "adTitle": "O fim do expediente sempre à vista",
   "adBody": "O DoneAt faz a contagem regressiva até o fim do turno na tela de início, no computador e na barra de menus, avisa antes da hora de sair e organiza escalas de revezamento.",
   "adCta": "Conhecer os apps",
+  "exampleHeading": "A que horas termina um turno de 8 horas?",
+  "exampleHint": "Cada coluna indica uma duração diferente de pausa não remunerada. Escolha o horário de saída para testar esse turno.",
   "howHeading": "Como é calculado",
   "howBody": [
     "As horas trabalhadas são o tempo da entrada à saída menos o intervalo não pago. Se a saída for mais cedo que a entrada, o turno passa da meia-noite e termina no dia seguinte.",

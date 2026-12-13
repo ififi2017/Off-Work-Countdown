@@ -33,6 +33,8 @@
   "adTitle": "La hora de salida, siempre a la vista",
   "adBody": "DoneAt lleva la cuenta regresiva hasta el final de tu turno en la pantalla de inicio, el ordenador y la barra de menús, te avisa antes de salir y organiza turnos rotativos.",
   "adCta": "Ver las apps",
+  "exampleHeading": "¿A qué hora termina un turno de 8 horas?",
+  "exampleHint": "Cada columna indica una pausa sin sueldo distinta. Elige una hora de salida para probar ese turno.",
   "howHeading": "Cómo se calcula",
   "howBody": [
     "Las horas trabajadas son el tiempo entre la entrada y la salida menos el descanso no pagado. Si la salida es más temprano que la entrada, el turno pasa de medianoche y termina al día siguiente.",
