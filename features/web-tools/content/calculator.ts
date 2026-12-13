@@ -26,7 +26,7 @@ export function initialCalculatorState(page: ToolPage): CalculatorState {
   };
 }
 export interface SalaryRow { label: string; value: number; }
-export type DisplayCalculation = { ok: true; rows: SalaryRow[]; metadata: CalculationMetadata } | { ok: false; message: string };
+export type DisplayCalculation = { ok: true; rows: SalaryRow[]; conversion?: SalaryRow; metadata: CalculationMetadata } | { ok: false; message: string };
 export function calculateDisplay(state: CalculatorState, lang: string): DisplayCalculation {
   const zh = lang === "zh-CN";
   const fields: (keyof CalculatorState)[] = ["amount"];
@@ -53,11 +53,15 @@ export function calculateDisplay(state: CalculatorState, lang: string): DisplayC
     const result = calculateAnnualized({ income, ...common });
     if (!result.ok) return fail;
     const v = result.value;
-    return { ok: true, metadata: v.metadata, rows: [
-      { label: zh ? "全年计入税前收入" : "Annual gross income", value: v.annualIncome },
+    const annual = { label: zh ? "全年计入税前收入" : "Annual gross income", value: v.annualIncome };
+    const hourly = { label: zh ? "年化小时收入" : "Hourly equivalent", value: v.hourlyRate };
+    // Reuse the actual breakdown row. Its position varies for monthly inputs.
+    const conversion = state.incomeKind === "annual" ? hourly : annual;
+    return { ok: true, metadata: v.metadata, conversion, rows: [
+      annual,
       { label: zh ? "月均收入" : "Average monthly income", value: v.averageMonthlyIncome },
       ...(v.baseMonthlySalary === null ? [] : [{ label: zh ? "基础月薪" : "Base monthly salary", value: v.baseMonthlySalary }]),
-      { label: zh ? "年化小时收入" : "Hourly equivalent", value: v.hourlyRate },
+      hourly,
       { label: zh ? "每周参考额（52次）" : "Weekly reference (52 payments)", value: v.payPeriods.weekly },
       { label: zh ? "每两周参考额（26次）" : "Biweekly reference (26 payments)", value: v.payPeriods.biweekly },
       { label: zh ? "每半月参考额（24次）" : "Semimonthly reference (24 payments)", value: v.payPeriods.semimonthly },

@@ -41,8 +41,8 @@ export const pageRegistry: readonly ToolPage[] = [
   salary("zh-CN", "cn", "monthly-to-hourly", "月薪换时薪：每小时收入怎么算", "按同期工作天数和每天实际工作小时计算均摊时薪，并查看21.75×8小时的计薪参考。"),
   salary("zh-CN", "cn", "workdays-21-75", "21.75天怎么算：计薪日与工作日的区别", "了解21.75计薪日、20.67制度工作日和实际出勤天数的不同用途，并计算日工资与小时工资参考。"),
   salary("en", "us", "overview", "Gross salary calculator", "Convert hourly, annual and monthly gross pay with your paid hours, paid weeks and pay frequency. Compare annualized amounts before deductions."),
-  salary("en", "us", "hourly-to-annual", "Hourly to annual salary calculator", "Convert an hourly rate to annual and monthly gross income using your paid hours per week and paid weeks per year."),
-  salary("en", "us", "annual-to-hourly", "Annual salary to hourly calculator", "Find the hourly equivalent of an annual gross salary using your own weekly hours and paid weeks. Keep included bonuses from being counted twice."),
+  salary("en", "us", "hourly-to-annual", "Hourly to annual salary calculator", "Convert hourly pay to a yearly salary before taxes. Adjust hours per week, paid weeks and bonuses to compare annual, monthly and biweekly pay."),
+  salary("en", "us", "annual-to-hourly", "Annual salary to hourly calculator", "Calculate your hourly rate from an annual salary. Compare 35 and 40 hours a week, adjust paid weeks and include bonuses to see your gross pay per hour."),
   salary("en", "us", "biweekly-paycheck", "Biweekly gross pay calculator", "Estimate average gross pay every two weeks and compare 26 biweekly payments with 24 semimonthly payments. This is not take-home pay."),
   ...(["en", "zh-CN"] as const).map((lang): ToolPage => ({
     id: `${lang}-tools`, kind: "directory", lang, slug: [], path: `/${lang}/tools`,
