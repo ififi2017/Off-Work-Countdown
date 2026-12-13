@@ -34,7 +34,7 @@ export function getTextDirection(lang: string): "ltr" | "rtl" {
 }
 
 // 语言代码映射
-export const languageMapping: { [key: string]: string } = {
+export const languageMapping: Record<string, Locale> = {
   zh: "zh-CN",
   "zh-Hans": "zh-CN",
   "zh-Hans-CN": "zh-CN",
@@ -75,24 +75,15 @@ export const languageNames: { [key: string]: string } = {
   "zh-TW": "繁體中文（台灣）"
 };
 
-// 获取基础语言代码
+// 浏览器的语言标签不区分大小写，链接仍使用官网的标准拼写。
+const localeByTag = new Map<string, Locale>();
+for (const [tag, locale] of Object.entries(languageMapping)) {
+  localeByTag.set(tag.toLowerCase(), locale);
+}
+for (const locale of locales) localeByTag.set(locale.toLowerCase(), locale);
+
 export function getBaseLanguage(lang: string): string {
-  // 首先检查完整的语言代码是否在映射中
-  if (languageMapping[lang]) {
-    return languageMapping[lang];
-  }
-
-  // 然后检查基础语言代码是否在映射中
-  const baseLang = lang.split("-")[0];
-  if (languageMapping[baseLang]) {
-    return languageMapping[baseLang];
-  }
-
-  // 如果语言代码包含区域（如 de-DE），返回基础语言代码（如 de）
-  if (lang.includes("-") && locales.includes(baseLang as Locale)) {
-    return baseLang;
-  }
-
-  // 返回原始语言代码
-  return lang;
+  // 优先匹配完整语言码，避免 zh-TW 先被简化成 zh 再映射到 zh-CN。
+  const tag = lang.toLowerCase();
+  return localeByTag.get(tag) ?? localeByTag.get(tag.split("-")[0]) ?? lang;
 }

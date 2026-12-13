@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { AdSenseUnit } from "@/components/AdSenseUnit";
-import { officialPageUrl } from "@/lib/site-urls";
+import { officialDownloadUrlFromWeb, officialPageUrl } from "@/lib/site-urls";
 import type { ToolPage } from "../catalog/pages";
 import { getDirectoryPage } from "../catalog/pages";
 
@@ -14,7 +14,7 @@ export function ToolPageFrame({ page, children, hideFooterAd = false }: { page: 
       <nav aria-label={zh ? "品牌导航" : "Main navigation"} className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-5 sm:px-8">
         <Link href={`/${page.lang}`} className="mr-auto text-lg font-bold tracking-tight">{siteConfig.brandName}</Link>
         {directory && <Link href={directory.path} className="text-sm text-gray-600 hover:text-orange-600 dark:text-gray-300">{zh ? "工具库" : "Tools"}</Link>}
-        <a href={officialPageUrl(page.lang, "download")} className="text-sm text-gray-600 hover:text-orange-600 dark:text-gray-300">{zh ? "下载客户端" : "Get the apps"}</a>
+        <a href={officialDownloadUrlFromWeb(page.lang)} className="text-sm text-gray-600 hover:text-orange-600 dark:text-gray-300">{zh ? "获取 App" : "Get the app"}</a>
       </nav>
     </header>
     <main className="mx-auto max-w-4xl px-5 pb-16 pt-9 sm:px-8 sm:pt-12">

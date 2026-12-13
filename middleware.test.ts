@@ -34,6 +34,36 @@ describe("locale middleware invocation boundary", () => {
 });
 
 describe("locale redirect", () => {
+  it("keeps the browser's UI language on the way to a localized download", () => {
+    for (const locale of locales) {
+      const response = middleware(new NextRequest("https://off.rainif.com/download?from=web", {
+        headers: { "accept-language": locale },
+      }));
+      expect(response.headers.get("location"), locale).toBe(
+        `https://off.rainif.com/${locale}/download?from=web`
+      );
+    }
+  });
+
+  it("respects a saved Traditional Chinese choice over the browser language", () => {
+    const response = middleware(new NextRequest("https://off.rainif.com/download", {
+      headers: { cookie: "i18nextLng=zh-TW", "accept-language": "en" },
+    }));
+    expect(response.headers.get("location")).toBe("https://off.rainif.com/zh-TW/download");
+  });
+
+  it.each([
+    ["zh-tw", "zh-TW"],
+    ["zh-hant-hk", "zh-HK"],
+    ["ZH-Hans-SG", "zh-CN"],
+    ["KO-kr", "ko"],
+  ])("normalizes the browser language %s for download links", (tag, locale) => {
+    const response = middleware(new NextRequest("https://off.rainif.com/download", {
+      headers: { "accept-language": `${tag},en;q=0.6` },
+    }));
+    expect(response.headers.get("location")).toBe(`https://off.rainif.com/${locale}/download`);
+  });
+
   it("sends the root to the browser language, keeps the query and declares Vary", () => {
     const response = middleware(
       new NextRequest("https://off.rainif.com/?s=0900-1800&utm_source=x", {

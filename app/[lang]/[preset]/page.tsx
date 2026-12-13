@@ -16,6 +16,7 @@ import { localizedSocialMetadata } from "@/lib/server/metadata";
 import { presetLocales } from "@/lib/content-locales";
 import {
   isContentSlug,
+  officialDownloadUrlFromWeb,
   officialPageUrl,
   webAppAlternates,
   webAppPageUrl,
@@ -127,7 +128,9 @@ export default async function PresetPage({
   // 带上班次直接开始倒计时。不加 from=share —— 那是访问者自己选的作息，
   // 不该显示「有人分享给你」，也理应写入本地设置。
   const startHref = `/${lang}?s=${encodeShift(definition.shift)}`;
-  const iosHref = officialPageUrl(lang, "download");
+  const downloadHref = IS_WEB_BUILD
+    ? officialDownloadUrlFromWeb(lang)
+    : officialPageUrl(lang, "download");
 
   return (
     <ContentPage
@@ -227,7 +230,7 @@ export default async function PresetPage({
           {copy.startCta}
         </Link>
         <a
-          href={iosHref}
+          href={downloadHref}
           className="text-sm text-gray-600 underline-offset-4 transition-colors hover:text-gray-900 hover:underline dark:text-gray-400 dark:hover:text-white"
         >
           {copy.iosCta}

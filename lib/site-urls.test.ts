@@ -4,6 +4,7 @@ import { locales } from "@/i18n-config";
 import { presetLocales } from "@/lib/content-locales";
 import {
   appStoreCampaignUrl,
+  officialDownloadUrlFromWeb,
   officialHomeUrl,
   officialPageUrl,
   webAppAlternates,
@@ -22,10 +23,18 @@ describe("site URLs", () => {
     expect(officialHomeUrl("ja")).toBe("https://doneat.app/ja");
   });
 
-  it("maps content links onto the official site's en / zh-CN pages", () => {
-    expect(officialPageUrl("en", "download")).toBe(
-      "https://doneat.app/en/download"
-    );
+  it("keeps every download link in the UI language, with attribution only on Web referrals", () => {
+    for (const lang of locales) {
+      const download = `https://doneat.app/${lang}/download`;
+      expect(officialPageUrl(lang, "download")).toBe(download);
+      expect(officialDownloadUrlFromWeb(lang)).toBe(`${download}?from=web`);
+    }
+    expect(officialDownloadUrlFromWeb("zh-Hant-TW")).toBe("https://doneat.app/zh-TW/download?from=web");
+    expect(officialDownloadUrlFromWeb("ko-KR")).toBe("https://doneat.app/ko/download?from=web");
+    expect(officialPageUrl("unknown", "download")).toBe("https://doneat.app/en/download");
+  });
+
+  it("maps long-form content onto the official site's en / zh-CN pages", () => {
     expect(officialPageUrl("zh-TW", "privacy")).toBe(
       "https://doneat.app/zh-CN/privacy"
     );
