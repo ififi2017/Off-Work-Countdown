@@ -8,10 +8,6 @@ import {
   isAdRailDismissed, observeAdProximity, type AdPlacement, type AdRailPlacement,
 } from "@/lib/ads";
 import { adsAllowedHere } from "@/components/AdSenseLoader";
-import {
-  DESKTOP_INVITE_CLOSED,
-  desktopInviteWillShow,
-} from "@/components/DesktopDownloadInvite";
 
 type AdsQueue = unknown[];
 
@@ -38,14 +34,11 @@ export function AdSenseUnit({
   placement,
   className = "",
   lazy = placement === "homeBelowFold",
-  avoidDesktopInvite = false,
   closeLabel = "Close",
 }: {
   placement: AdPlacement;
   className?: string;
   lazy?: boolean;
-  /** The bottom-right desktop invite would cover this rail: load after it closes. */
-  avoidDesktopInvite?: boolean;
   /** Localized accessible label for the rail close button (rails live inside I18nProvider). */
   closeLabel?: string;
 }) {
@@ -86,7 +79,6 @@ export function AdSenseUnit({
     const width: 160 | 300 = wide.matches ? 300 : 160;
     setRailWidth(width);
     const fits = () => canFit.matches && (width === 160 || wide.matches);
-    const show = () => { if (fits() && !isDismissed()) setEnabled(true); };
     const onResize = () => { if (!fits()) setEnabled(false); };
     const onRailClosed = (event: Event) => {
       const detail = (event as CustomEvent<AdRailPlacement | undefined>).detail;
@@ -95,22 +87,16 @@ export function AdSenseUnit({
       }
     };
 
-    // The right rail waits until the desktop invite finishes leaving.
-    if (avoidDesktopInvite && desktopInviteWillShow()) {
-      window.addEventListener(DESKTOP_INVITE_CLOSED, show, { once: true });
-    } else {
-      show();
-    }
+    setEnabled(true);
     window.addEventListener(AD_CLOSED_EVENT, onRailClosed);
     canFit.addEventListener("change", onResize);
     wide.addEventListener("change", onResize);
     return () => {
-      window.removeEventListener(DESKTOP_INVITE_CLOSED, show);
       window.removeEventListener(AD_CLOSED_EVENT, onRailClosed);
       canFit.removeEventListener("change", onResize);
       wide.removeEventListener("change", onResize);
     };
-  }, [pathname, isRail, avoidDesktopInvite]);
+  }, [pathname, isRail]);
 
   useEffect(() => {
     if (!enabled || !lazy || nearViewport || !marker.current) return;

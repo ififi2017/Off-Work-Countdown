@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { siteConfig } from "@/config/site";
+import { isInstalledApp } from "@/lib/installed-app";
 import { AD_CLOSED_EVENT, ADSENSE_SRC, shouldLoadAds } from "@/lib/ads";
 
 const SCRIPT_ID = "adsense-loader";
@@ -10,16 +11,6 @@ const SCRIPT_ID = "adsense-loader";
 const ANCHOR_VAR = "--ad-anchor-h";
 /** Phones and small tablets: the bottom anchor bar. Wider screens follow the console (off). */
 const ANCHOR_MEDIA = "(max-width: 1023px)";
-
-/** True for an installed PWA (any platform) or a Play-installed web wrapper. */
-export function isInstalledApp(): boolean {
-  const modes = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"];
-  return (
-    modes.some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches) ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    document.referrer.startsWith("android-app://")
-  );
-}
 
 /** The single client-side gate shared by the loader and every ad unit. */
 export function adsAllowedHere(pathname: string): boolean {

@@ -88,11 +88,10 @@ const nextConfig = {
           'lib/analytics-stub.tsx'
         ),
       };
-      // Shared React pages import these Web-only components. Exclude the ad
-      // script and publisher ID from the Desktop bundle as well as the UI.
+      // Exclude Web-only ads and download invitations from the Desktop bundle.
       config.plugins.push(
         new webpack.NormalModuleReplacementPlugin(
-          /(?:^@\/|[\\/])components[\\/](?:AdSenseLoader|AdSenseUnit|AdFreeInvite)(?:\.tsx)?$/,
+          /(?:^@\/|[\\/])components[\\/](?:AdSenseLoader|AdSenseUnit|AdFreeInvite|DesktopDownloadInvite)(?:\.tsx)?$/,
           resolve(__dirname, 'lib/ad-components-stub.ts')
         )
       );
@@ -161,9 +160,8 @@ const nextConfig = {
               destination: '/sitemap.xml',
               permanent: true,
             },
-            // 五页长文归官网。只匹配带语言前缀的路径，主路由 /{lang} 和预设页
-            // /{lang}/{preset} 永不进入。无前缀的 /faq 仍先由 middleware 补上
-            // 界面语言，再落到这里，并按 content-locales 映射到 en / zh-CN。
+            // 官网下载页保留界面语言，四个长文页落到 en / zh-CN。
+            // 无前缀的路径由 middleware 先补上界面语言，再落到这里。
             ...buildOfficialContentRedirects({
               officialSiteUrl,
               locales: UI_LOCALES,

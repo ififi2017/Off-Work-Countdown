@@ -53,9 +53,11 @@ export function HeroScrollButton({
         initial={false}
         animate={{ opacity: scrolled ? 0 : 1 }}
         transition={SWAP}
-        className="group absolute inset-x-0 bottom-[calc(1rem+var(--ad-anchor-h,0px))] mx-auto inline-flex w-fit flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[0.8125rem] font-medium text-gray-500 transition-colors hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 dark:text-gray-400 dark:hover:text-gray-100"
+        className="group absolute inset-x-0 bottom-[calc(1rem+var(--ad-anchor-h,0px))] mx-auto inline-flex w-fit flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[0.8125rem] font-medium text-gray-500 transition-colors hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 group-has-[[data-desktop-invite]]/timer:bottom-[calc(0.5rem+var(--ad-anchor-h,0px))] dark:text-gray-400 dark:hover:text-gray-100"
       >
-        {moreLabel}
+        {/* The inline desktop download link already names the app. Keep the
+            showcase shortcut and its accessible label without a second CTA. */}
+        <span className="group-has-[[data-desktop-invite]]/timer:sr-only">{moreLabel}</span>
         <motion.span
           aria-hidden="true"
           className="text-gray-400 transition-colors group-hover:text-gray-700 dark:text-gray-500 dark:group-hover:text-gray-300"

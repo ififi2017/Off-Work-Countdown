@@ -1,20 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Download, Monitor, X } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Monitor, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { officialDownloadUrlFromWeb } from "@/lib/site-urls";
+import { isInstalledApp } from "@/lib/installed-app";
 import { parseShareLanding } from "@/lib/share";
+import { officialDownloadUrlFromWeb } from "@/lib/site-urls";
 import { track } from "@/lib/track";
 
 const DISMISS_KEY = "desktop-download-invite-v1-dismissed";
-/** Fired when the invite closes, so the right-hand ad rail it covers can load. */
-export const DESKTOP_INVITE_CLOSED = "owc:desktop-invite-closed";
 
 /** Whether this visitor will see the invite (Mac/Windows, not yet dismissed). */
 export function desktopInviteWillShow(): boolean {
+  if (isInstalledApp() || parseShareLanding(window.location.search)) return false;
   try {
     if (localStorage.getItem(DISMISS_KEY)) return false;
   } catch {
@@ -28,17 +26,27 @@ export function desktopInviteWillShow(): boolean {
 export function DesktopDownloadInvite() {
   const { t, i18n } = useTranslation();
   const [visible, setVisible] = useState(false);
+  const invite = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    // Share landings carry their own download area; don't stack a second offer.
-    if (!desktopInviteWillShow() || parseShareLanding(window.location.search)) return;
-
-    const timer = window.setTimeout(() => {
-      setVisible(true);
-      track("desktop_invite_view");
-    }, 3000);
-    return () => window.clearTimeout(timer);
+    setVisible(desktopInviteWillShow());
   }, []);
+
+  useEffect(() => {
+    // A tall or expanded timer can put the inline link below the fold.
+    if (!visible || !invite.current) return;
+    if (typeof IntersectionObserver === "undefined") {
+      track("desktop_invite_view");
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      track("desktop_invite_view");
+    });
+    observer.observe(invite.current);
+    return () => observer.disconnect();
+  }, [visible]);
 
   const close = (event: "desktop_invite_dismiss" | "desktop_invite_open") => {
     try {
@@ -50,62 +58,40 @@ export function DesktopDownloadInvite() {
     track(event);
   };
 
-  const downloadHref = officialDownloadUrlFromWeb(i18n.language);
+  if (!visible) return null;
 
   return (
-    <AnimatePresence onExitComplete={() => window.dispatchEvent(new Event(DESKTOP_INVITE_CLOSED))}>
-      {visible && (
-        <motion.aside
-          role="dialog"
-          aria-labelledby="desktop-download-invite-title"
-          initial={{ y: 28, opacity: 0, scale: 0.98 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: 24, opacity: 0, scale: 0.98 }}
-          transition={{ duration: 0.22, ease: "easeOut" }}
-          className="fixed inset-x-3 bottom-[calc(0.75rem+var(--ad-anchor-h,0px))] z-50 sm:left-auto sm:right-5 sm:w-[410px]"
+    <aside
+      ref={invite}
+      data-desktop-invite
+      className="mt-2 flex items-center justify-center gap-1 px-1 text-[0.8125rem] leading-5 text-gray-600 dark:text-gray-400"
+    >
+      <p className="flex min-w-0 flex-wrap items-center justify-center gap-x-2 text-center">
+        <span className="inline-flex items-center gap-1.5">
+          <Monitor className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {t("desktopInviteTitle")}
+        </span>
+        <a
+          href={officialDownloadUrlFromWeb(i18n.language)}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t("downloadDesktopApp")}
+          onClick={() => close("desktop_invite_open")}
+          className="inline-flex min-h-8 items-center gap-0.5 rounded-sm font-medium text-gray-900 underline decoration-gray-400 underline-offset-2 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-gray-100 dark:decoration-gray-500"
         >
-          <div className="overflow-hidden rounded-2xl border border-gray-200/90 bg-white/95 p-4 shadow-2xl shadow-black/15 backdrop-blur-xl dark:border-gray-700 dark:bg-gray-900/95">
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gray-950 text-white dark:bg-white dark:text-gray-950">
-                <Monitor className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h2
-                  id="desktop-download-invite-title"
-                  className="font-semibold tracking-tight text-gray-950 dark:text-white"
-                >
-                  {t("desktopInviteTitle")}
-                </h2>
-                <p className="mt-1 text-sm leading-5 text-gray-600 dark:text-gray-300">
-                  {t("desktopInviteDescription")}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => close("desktop_invite_dismiss")}
-                className="-mr-2 -mt-2 h-8 w-8 shrink-0 rounded-lg text-gray-500"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only">{t("notNow")}</span>
-              </Button>
-            </div>
-
-            <Button asChild className="mt-4 w-full gap-2 rounded-xl">
-              <a
-                href={downloadHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => close("desktop_invite_open")}
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                {t("desktopInviteButton")}
-              </a>
-            </Button>
-          </div>
-        </motion.aside>
-      )}
-    </AnimatePresence>
+          {t("desktopInviteButton")}
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+        </a>
+      </p>
+      <button
+        type="button"
+        onClick={() => close("desktop_invite_dismiss")}
+        aria-label={t("notNow")}
+        title={t("notNow")}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-black/5 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 active:bg-black/10 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </aside>
   );
 }
