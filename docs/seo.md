@@ -21,10 +21,10 @@
 
 ## 能力边界（写进 title / description / 正文 / JSON-LD）
 
-网页只有 **单次 start–end 倒计时**（`end < start` 视为跨夜）。**班次功能**（多种班次、排班 / 轮休等）是 **iOS 独有**。
+网页提供 **单次 start–end 倒计时**（`end < start` 视为跨夜）。轮班、排班等功能引导到 iPhone 或 Android 版。
 
 - 大厅与预设页可以说「用这组时刻跑网页倒计时」。
-- 提到班次 / 排班时必须写明 iOS，不能暗示网页能排班。
+- 提到排班时写明适用的客户端，避免让访客以为网页也能排班。
 - 预设页（`/en/996` 等）走方案 A：保留索引，文案诚实，主 CTA 开始网页倒计时，次 CTA 去官网下载。
 
 ## hreflang
@@ -39,11 +39,31 @@ Web App 标题是「功能词 — DoneAt」：用户搜的是「下班倒數計�
 
 ## 工时计算器
 
-`/{lang}/work-hours-calculator`，19 种语言，仅 Web 构建（`page.web.tsx`），在 sitemap 里互为 alternate。它和倒计时是两个工具：回答「几点下班」「做了几个小时」，结果可以一键带进倒计时（`?s=…&from=calculator`，计为 `calculator_start`）。页内有一张 DoneAt App 推荐卡片，点击计为 `calculator_app_open`，链到官网对应语言门厅并带 `utm_campaign=work-hours-calculator`。
+`/{lang}/work-hours-calculator` 只在 Web 构建中提供，19 种语言在 sitemap 中互为 alternate。与工资工具一样，计算器不继承首页的 `keywords`。标题、说明、默认输入和结果都在初始 HTML 里。两种模式共用 `lib/work-hours.ts` 的计算规则，切换模式时保留可换算的班次。
+
+- 英文和德文先回答几点下班。结果下面列出 7 至 10 点上班、工作 8 小时、分别休息 0、30 和 60 分钟的例子。点击下班时间会填入示例，每次只计一次 `calculator_example_apply`，不记录选中的值。
+- 意大利文和印尼文先算工时。意大利文默认 09:00 到 18:00，印尼文默认 08:00 到 17:00，扣除一小时不计薪休息，实际每天 8 小时。每周按相同班次乘以所选天数。其余语言沿用原来的下班时间模式。
+- 点击结果里的倒计时链接只带起止时间和来源（`?s=…&from=calculator`），进入计时器后计为 `calculator_start`。App 推荐卡片指向对应语言的官网首页，保留 `utm_campaign=work-hours-calculator`，点击计为 `calculator_app_open`。
+
+上线后在 Search Console 按页面、查询、国家和设备对比完整的四周，优先看排名相近的查询。把曝光、点击率与上述站内汇总事件分开看，外链点击不能当作安装数。
+
+## 工资换算
+
+英文的 `/en/salary/us/hourly-to-annual` 和 `/en/salary/us/annual-to-hourly` 分别回答时薪换年薪、年薪换时薪。输入框下面的即时结果取自同一份税前收入明细。示例和换算方法在初始 HTML 中，用户输入不写入链接、搜索摘要、分享数据或统计事件。
+
+## 下载链接
+
+官网首页和下载页支持所有 19 种界面语言。Web 下载入口用 `officialDownloadUrlFromWeb(lang)`，保留 `?from=web`。结构化数据用不带来源的 `officialPageUrl(lang, "download")`。旧的 `/{lang}/download` 也按原语言 301 到官网。FAQ、原理、关于和隐私等长文仍只提供英文和简体中文。
+
+飞书报表单列从 Web 到达官网下载页的次数（`s:download_from_web`）。这包含预设页、工具、页脚等多个入口，不能除以桌面邀请点击数来估计到达率。两种邀请分别用自身的点击次数除以显示次数。官网外链点击按报表所列渠道统计，和下载页到达次数分开计算。
 
 ## 广告（AdSense）
 
-Web 构建在浏览器标签页里加载（`lib/ads.ts` + `components/AdSenseLoader.tsx`），计时主页 `/{lang}` 也包括在内：想要无广告就用客户端（PWA、桌面、扩展、iOS、Android 都不加载）。`/{lang}/mini`、根路径 `/`（只做跳转）、预览域名和 localhost 不加载。已安装 PWA 的判断：standalone / fullscreen / minimal-ui / window-controls-overlay 的 display-mode、iOS `navigator.standalone`、`android-app://` 来源。页内固定广告位 `AdSenseUnit`（广告单元 off-timer-inline，`ADSENSE_INLINE_SLOT`）：计时页首屏以下一个、设置态的 App 展示与下载区之间一个；预设页（`ContentPage`）、工时计算器和工资工具（`ToolPageFrame`）正文末尾各一个。宽屏（≥1024×720）首屏卡片左右各一个竖幅 `variant="rail"`（≥1280 宽为 300×600，否则 160×600），跟着页面滚动、不吸附：AdSense 不允许内容两侧对称的吸附广告，手动吸附广告整个视口也只能有一个。竖幅上方有关闭按钮（AdSense 允许访客点框关闭广告单元），与广告留出间距、不压住广告和 AdChoices 图标；关闭只对本次打开有效，重新打开网页恢复。关掉竖幅、或在手机上用 Google 锚定条自带的「⌄」收起后（我们不能给 Google 的锚定广告加自己的关闭按钮），右下角出现一次 `AdFreeInvite`（「不想被广告打扰？」，指向客户端下载页；桌面版下载邀请还在时不出现），埋点 `ad_free_invite_view` / `ad_free_invite_open`。卡片本身和窄屏首屏不放，卡片不被挤动；不预留高度，Google 返回 unfilled 时整块收起，被拦截时也不留空白。锚定广告由加载脚本的 `data-overlays="collapsed-bottom"` 固定为 Google 的普通底部矮条（可关闭，下次打开网页重新出现）：不出现在顶部，也不出现可折叠锚定广告（它先以大尺寸展开，曾给 body 加约 456px 底部留白）。这个属性会覆盖后台的锚定广告开关，所以只在宽度 < 1024px 时加；更宽的屏幕沿用后台设置（关闭），免得底部条压住两侧竖幅。Google 在访客第一次滚动后才把它滑出来。手机上不能自己做吸附广告位：AdSense 的吸附广告规则只允许桌面端。锚定条在屏幕上的高度写进 `<html>` 的 `--ad-anchor-h`，底部固定的界面（「获取 App」、返回顶部、桌面版下载邀请）都加上这个偏移，不压住广告，也不被广告压住。自动广告的其余位置和密度在 AdSense 后台控制；欧盟/英国/瑞士的同意弹窗用后台「隐私和消息」里 Google 的同意消息，代码里没有 CMP。
+- 仅正式域名的 Web 浏览器标签页加载广告。根路径、`/{lang}/mini`、`/{lang}/get`、分享落地、预览和本地环境不加载。已安装的 PWA、桌面客户端、扩展和原生 App 不加载。入口判断见 `lib/ads.ts`、`lib/installed-app.ts` 和 `components/AdSenseLoader.tsx`。
+- 首页首屏在宽度至少 1024 px、高度至少 720 px 时同时请求 `homeRailLeft` 和 `homeRailRight`。两侧各宽 160 px，视口宽度达到 1280 px 时各宽 300 px，随页面滚动。关闭按钮在广告上方，关闭任一侧后两侧停显 24 小时。窗口缩小到无法容纳时移除广告，不因缩放重新请求。
+- Mac 和 Windows 的下载邀请放在计时卡片下方，沿用原来的关闭记录，不阻塞两侧广告。进入可视区才计 `desktop_invite_view`，与原来的三秒延时展示口径不同。打开和关闭分别计 `desktop_invite_open` 和 `desktop_invite_dismiss`。关闭广告后，若没有桌面邀请，`AdFreeInvite` 每页最多出现一次，使用通用的「获取 App」，计 `ad_free_invite_view` 和 `ad_free_invite_open`。
+- 首页首屏以下、App 展示和下载区之间的两个广告共用 `homeBelowFold`，首次滚动后接近视口才请求。预设页、工时计算器和工资工具共用 `toolsInline`。未填充的广告收起。
+- 仅在宽度小于 1024 px 时为 Google 锚定条设置 `data-overlays="collapsed-bottom"`。底部控件用 `--ad-anchor-h` 避让。自动广告的其余设置和欧盟、英国、瑞士的同意消息由 AdSense 后台管理。
 
 ## llms.txt
 
