@@ -77,10 +77,10 @@ if (target === "web") {
     fail(`Web salary routes leaked into Desktop export:\n${salaryLeaks.join("\n")}`);
   }
   const adLeaks = filesUnder("out/_next/static").filter(
-    (path) => path.endsWith(".js") && /adsbygoogle|googlesyndication\.com|ca-pub-9912554861143289/.test(readFileSync(path, "utf8"))
+    (path) => path.endsWith(".js") && /adsbygoogle|googlesyndication\.com|ca-pub-9912554861143289|desktop_invite_view|ad_free_invite_view/.test(readFileSync(path, "utf8"))
   );
   if (adLeaks.length) {
-    fail(`AdSense leaked into Desktop export:\n${adLeaks.join("\n")}`);
+    fail(`Web ads or download invitations leaked into Desktop export:\n${adLeaks.join("\n")}`);
   }
   // Link previews (`/{lang}/shared`, `/og/share`) and the Smart App Banner are Web-only.
   const previewLeaks = filesUnder("out").filter((path) => /(?:^|[\\/])(?:shared\.html|og[\\/])/.test(path));

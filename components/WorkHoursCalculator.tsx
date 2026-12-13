@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Timer } from "lucide-react";
 import { TimeSelector } from "@/components/TimeSelector";
 import { Label } from "@/components/ui/label";
@@ -45,12 +45,18 @@ export interface WorkHoursCalculatorCopy {
   adTitle: string;
   adBody: string;
   adCta: string;
+  exampleHeading: string;
+  exampleHint: string;
 }
 
 type Mode = "finish" | "hours";
 
 const BREAK_OPTIONS = [0, 15, 30, 45, 60, 90] as const;
 const DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
+const EXAMPLE_HOURS = 8;
+const EXAMPLE_STARTS = ["07:00", "08:00", "09:00", "10:00"];
+const EXAMPLE_BREAKS = [0, 30, 60];
+const INITIAL_STARTS: Record<string, string> = { en: "07:00", de: "08:00", id: "08:00" };
 const PLATFORMS = "iPhone · iPad · Android · Mac · Windows";
 
 function fill(template: string, values: Record<string, string | number>): string {
@@ -83,15 +89,20 @@ export function WorkHoursCalculator({
   copy: WorkHoursCalculatorCopy;
 }) {
   const id = useId();
-  const [mode, setMode] = useState<Mode>("finish");
-  const [start, setStart] = useState("09:00");
-  const [end, setEnd] = useState("17:00");
-  const [workHours, setWorkHours] = useState(8);
+  const resultRef = useRef<HTMLDivElement>(null);
+  // The initial HTML, visible example and editable values describe the same shift.
+  const showExamples = lang === "en" || lang === "de";
+  const [mode, setMode] = useState<Mode>(lang === "it" || lang === "id" ? "hours" : "finish");
+  const [start, setStart] = useState(INITIAL_STARTS[lang] ?? "09:00");
+  const [workHours, setWorkHours] = useState(EXAMPLE_HOURS);
   const [workMinutes, setWorkMinutes] = useState(0);
-  const [breakMinutes, setBreakMinutes] = useState<number>(60);
+  const [breakMinutes, setBreakMinutes] = useState(showExamples ? 30 : 60);
+  const [end, setEnd] = useState(() =>
+    calculateFinishTime(start, EXAMPLE_HOURS * 60, breakMinutes)!.end
+  );
   const [days, setDays] = useState(5);
 
-  // 首屏在服务端渲染成 24 小时制，挂载后才换成本地习惯（6:00 PM、下午6:00），
+  // 英文例表和结果从首屏就用 AM/PM。依赖浏览器 Intl 的语言在挂载后才切换，
   // 避免服务端与浏览器 ICU 数据不同导致的水合不一致。「今天还剩多久」同理。
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
@@ -112,7 +123,12 @@ export function WorkHoursCalculator({
   }, [lang, now === null]);
 
   const formatTime = (value: string): string => {
-    if (!timeFormatter) return value;
+    if (lang === "en") {
+      const [hours, minutes] = value.split(":");
+      const hour = Number(hours);
+      return `${hour % 12 || 12}:${minutes} ${hour >= 12 ? "PM" : "AM"}`;
+    }
+    if (lang === "de" || !timeFormatter) return value;
     const [h, m] = value.split(":").map(Number);
     return timeFormatter.format(new Date(2000, 0, 1, h, m));
   };
@@ -126,6 +142,32 @@ export function WorkHoursCalculator({
 
   const finish = calculateFinishTime(start, workHours * 60 + workMinutes, breakMinutes);
   const worked = calculateHoursWorked(start, end, breakMinutes);
+
+  function changeMode(next: Mode) {
+    if (mode === next) return;
+    // Keep the current example or edited shift when switching the question.
+    if (next === "hours" && finish) setEnd(finish.end);
+    if (next === "finish" && worked && worked.spanMinutes < MINUTES_PER_DAY) {
+      const { hours, minutes } = splitMinutes(worked.paidMinutes);
+      setWorkHours(hours);
+      setWorkMinutes(minutes);
+    }
+    setMode(next);
+  }
+
+  function applyExample(exampleStart: string, pause: number) {
+    setMode("finish");
+    setStart(exampleStart);
+    setWorkHours(EXAMPLE_HOURS);
+    setWorkMinutes(0);
+    setBreakMinutes(pause);
+    track("calculator_example_apply");
+    // Wait for the days field to disappear if we were in hours mode.
+    requestAnimationFrame(() => {
+      resultRef.current?.focus({ preventScroll: true });
+      resultRef.current?.scrollIntoView({ block: "center" });
+    });
+  }
 
   const startMinutes = parseClockTime(start);
   const shiftEnd = mode === "finish" ? finish?.end : worked ? end : undefined;
@@ -166,7 +208,7 @@ export function WorkHoursCalculator({
     "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm tabular-nums ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-700 dark:text-white";
   const labelClass = "mb-2 block text-sm font-medium leading-none dark:text-gray-200";
   const chipClass = (selected: boolean) =>
-    `h-9 min-w-[3rem] rounded-lg px-3 text-sm font-medium tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 ${
+    `min-h-9 rounded-lg text-sm font-medium tabular-nums transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 ${
       selected
         ? "bg-gray-950 text-white dark:bg-white dark:text-gray-950"
         : "bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900 dark:bg-white/[0.06] dark:text-gray-300 dark:hover:bg-white/[0.12] dark:hover:text-white"
@@ -174,7 +216,7 @@ export function WorkHoursCalculator({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-[1.75rem] border border-black/[0.06] bg-white/90 p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_28px_70px_-28px_rgba(15,23,42,0.22)] dark:border-white/[0.07] dark:bg-gray-900/80 dark:shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_28px_80px_-24px_rgba(0,0,0,0.7)] sm:p-6">
+      <section className="rounded-[1.75rem] border border-black/[0.06] bg-white/90 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_28px_70px_-28px_rgba(15,23,42,0.22)] dark:border-white/[0.07] dark:bg-gray-900/80 dark:shadow-[0_1px_0_rgba(255,255,255,0.04)_inset,0_28px_80px_-24px_rgba(0,0,0,0.7)] sm:p-6">
         <div
           role="radiogroup"
           aria-label={`${copy.modeFinish} / ${copy.modeHours}`}
@@ -191,8 +233,8 @@ export function WorkHoursCalculator({
               type="button"
               role="radio"
               aria-checked={mode === value}
-              onClick={() => setMode(value)}
-              className={`min-h-10 rounded-lg px-3 py-2 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 ${
+              onClick={() => changeMode(value)}
+              className={`min-h-10 rounded-lg px-1.5 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 sm:px-3 ${
                 mode === value
                   ? "bg-white text-gray-950 shadow-sm dark:bg-white/[0.14] dark:text-white"
                   : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
@@ -203,7 +245,9 @@ export function WorkHoursCalculator({
           ))}
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className={`mt-4 grid items-end gap-3 sm:mt-6 sm:gap-4 ${
+          mode === "hours" ? "min-[360px]:grid-cols-2" : "sm:grid-cols-2"
+        }`}>
           {/* 与倒计时首页同一个时刻选择器（可键入 + 滚轮菜单），不用浏览器原生的
               type="time"：各浏览器的原生弹层样式不一，也和首页对不上。 */}
           <TimeSelector
@@ -265,9 +309,9 @@ export function WorkHoursCalculator({
           )}
         </div>
 
-        <fieldset className="mt-5">
+        <fieldset className="mt-4 min-w-0 sm:mt-5">
           <legend className={labelClass}>{copy.breakLabel}</legend>
-          <div role="radiogroup" aria-label={copy.breakLabel} className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label={copy.breakLabel} className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
             {BREAK_OPTIONS.map((minutes) => (
               <button
                 key={minutes}
@@ -275,7 +319,7 @@ export function WorkHoursCalculator({
                 role="radio"
                 aria-checked={breakMinutes === minutes}
                 onClick={() => setBreakMinutes(minutes)}
-                className={chipClass(breakMinutes === minutes)}
+                className={`${chipClass(breakMinutes === minutes)} px-1 sm:px-3`}
               >
                 {minutes === 0 ? copy.breakNone : fill(copy.breakMinutes, { minutes })}
               </button>
@@ -284,9 +328,9 @@ export function WorkHoursCalculator({
         </fieldset>
 
         {mode === "hours" && (
-          <fieldset className="mt-5">
+          <fieldset className="mt-4 min-w-0 sm:mt-5">
             <legend className={labelClass}>{copy.daysLabel}</legend>
-            <div role="radiogroup" aria-label={copy.daysLabel} className="flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label={copy.daysLabel} className="grid grid-cols-7 gap-1.5 sm:gap-2">
               {DAY_OPTIONS.map((value) => (
                 <button
                   key={value}
@@ -294,7 +338,7 @@ export function WorkHoursCalculator({
                   role="radio"
                   aria-checked={days === value}
                   onClick={() => setDays(value)}
-                  className={`${chipClass(days === value)} min-w-9 px-0`}
+                  className={chipClass(days === value)}
                 >
                   {value}
                 </button>
@@ -303,7 +347,12 @@ export function WorkHoursCalculator({
           </fieldset>
         )}
 
-        <div className="mt-6 border-t border-gray-100 pt-6 dark:border-gray-700/70" aria-live="polite">
+        <div
+          ref={resultRef}
+          tabIndex={-1}
+          className="mt-4 border-t border-gray-100 pt-4 outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-4 dark:border-gray-700/70 dark:ring-offset-gray-900 sm:mt-6 sm:pt-6"
+          aria-live="polite"
+        >
           {error ? (
             <p className="text-sm leading-6 text-orange-700 dark:text-orange-300">{error}</p>
           ) : mode === "finish" && finish ? (
@@ -352,7 +401,7 @@ export function WorkHoursCalculator({
                   ] as const
                 ).map(([label, value]) => (
                   <div key={label} className="min-w-0">
-                    <dt className="truncate text-xs text-gray-500 dark:text-gray-400">{label}</dt>
+                    <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
                     <dd className="mt-0.5 font-semibold tabular-nums text-gray-900 dark:text-gray-100">
                       {value}
                     </dd>
@@ -416,6 +465,55 @@ export function WorkHoursCalculator({
           )}
         </div>
       </section>
+
+      {showExamples && (
+        <section className="px-1 py-4" aria-labelledby={`${id}-examples`}>
+          <h2 id={`${id}-examples`} className="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {copy.exampleHeading}
+          </h2>
+          <p className="mt-1 text-sm leading-5 text-gray-600 dark:text-gray-400">{copy.exampleHint}</p>
+          <table aria-labelledby={`${id}-examples`} className="mt-3 w-full table-fixed text-center text-xs tabular-nums sm:text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 text-xs text-gray-600 dark:border-gray-800 dark:text-gray-400">
+                <th scope="col" className="py-2 text-start font-medium">{copy.startLabel}</th>
+                {EXAMPLE_BREAKS.map((minutes) => (
+                  <th key={minutes} scope="col" className="py-2 font-medium">
+                    {fill(copy.breakMinutes, { minutes })}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-200/70 dark:divide-gray-800">
+              {EXAMPLE_STARTS.map((exampleStart) => (
+                <tr key={exampleStart}>
+                  <th scope="row" className="text-start font-medium text-gray-900 dark:text-gray-100">
+                    {formatTime(exampleStart)}
+                  </th>
+                  {EXAMPLE_BREAKS.map((minutes) => {
+                    const example = calculateFinishTime(exampleStart, EXAMPLE_HOURS * 60, minutes);
+                    if (!example) return <td key={minutes} />;
+                    const active = mode === "finish" && start === exampleStart &&
+                      workHours === EXAMPLE_HOURS && workMinutes === 0 && breakMinutes === minutes;
+                    return (
+                      <td key={minutes} className="py-0.5">
+                        <button
+                          type="button"
+                          aria-current={active || undefined}
+                          aria-label={`${copy.startLabel} ${formatTime(exampleStart)}, ${copy.breakLabel} ${fill(copy.breakMinutes, { minutes })}, ${copy.finishResult} ${formatTime(example.end)}`}
+                          onClick={() => applyExample(exampleStart, minutes)}
+                          className="h-10 w-full whitespace-nowrap rounded-lg font-medium text-orange-700 underline decoration-orange-700/40 underline-offset-4 transition-colors hover:bg-orange-100 focus-visible:outline-orange-500 active:bg-orange-200 aria-[current=true]:bg-orange-100 aria-[current=true]:no-underline dark:text-orange-300 dark:decoration-orange-300/40 dark:hover:bg-orange-400/10 dark:active:bg-orange-400/20 dark:aria-[current=true]:bg-orange-400/15"
+                        >
+                          {formatTime(example.end)}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <aside className="flex items-start gap-4 rounded-[1.75rem] border border-black/[0.06] bg-white/70 p-5 dark:border-white/[0.07] dark:bg-white/[0.03]">
         {/* eslint-disable-next-line @next/next/no-img-element */}

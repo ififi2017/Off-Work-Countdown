@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "");
 
 export default defineConfig({
+  // Match Next's JSX runtime when testing server-rendered components.
+  esbuild: { jsx: "automatic" },
   test: {
     exclude: [
       "**/node_modules/**",

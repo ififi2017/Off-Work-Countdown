@@ -163,6 +163,35 @@ describe("buildReportCard", () => {
     expect(card.body.elements[0].content).not.toContain("分享落地 → 换成我的时间：");
   });
 
+  it("keeps all Web arrivals separate from invite click rates and outbound store clicks", () => {
+    const card = buildReportCard({
+      period: "daily",
+      buckets: buckets(() => ({
+        desktop_invite_view: 250, desktop_invite_open: 1,
+        ad_free_invite_view: 10, ad_free_invite_open: 2,
+        "s:download_from_web": 12, "s:app_store_open": 3,
+      })),
+    });
+    const text = card.body.elements[0].content;
+    expect(text).toContain("官网下载外链点击 **3**");
+    expect(text).toContain("从 Web 到达官网下载页 **12**");
+    expect(text).toContain("**0.4%**（1/250）");
+    expect(text).toContain("**20%**（2/10）");
+    expect(text).not.toContain("（12/1）");
+  });
+
+  it("reports calculator actions independently, without inferring a conversion", () => {
+    const card = buildReportCard({
+      period: "daily",
+      buckets: buckets(() => ({
+        calculator_example_apply: 7, calculator_start: 15, calculator_app_open: 3,
+      })),
+    });
+    const text = card.body.elements[0].content;
+    expect(text).toContain("套用示例 **7** · 开始倒计时 **15** · 点击 App 官网 **3**");
+    expect(text).not.toContain("转化");
+  });
+
   it("lists only download channels that saw traffic", () => {
     // 下载渠道现在从网站的 s: 事件读取
     const card = buildReportCard({

@@ -13,8 +13,7 @@ import { track } from "@/lib/track";
 /**
  * After a visitor closes an ad (a side rail's close button, or Google's handle
  * on the phone anchor bar), a small card offers the ad-free apps. Once per
- * page view, and not while the desktop download invite is still on screen
- * (it already points at the apps and sits in the same corner).
+ * page view, without duplicating the download link under the timer.
  */
 export function AdFreeInvite() {
   const { t, i18n } = useTranslation();
@@ -85,7 +84,7 @@ export function AdFreeInvite() {
                 }}
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                {t("desktopInviteButton")}
+                {t("getApp")}
               </a>
             </Button>
           </div>

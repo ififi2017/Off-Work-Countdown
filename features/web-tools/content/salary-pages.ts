@@ -3,7 +3,7 @@ import { calculateDisplay, formatMoney, initialCalculatorState, type CalculatorS
 
 export interface ContentSection { heading: string; paragraphs: string[]; }
 export interface PublicExample { label: string; state: CalculatorState; }
-export interface SalaryContent { intro: string; answer: string; formula: string; sections: ContentSection[]; examples: PublicExample[]; }
+export interface SalaryContent { intro: string; answer: string; formulaHeading?: string; formula: string; sections: ContentSection[]; examples: PublicExample[]; }
 
 /** Only edited, public example amounts belong here; never visitor input. */
 export function getSalaryContent(page: ToolPage): SalaryContent {
@@ -80,8 +80,9 @@ export function getSalaryContent(page: ToolPage): SalaryContent {
       examples: [example("月薪21,750元，21.75×8参考", { amount: "21750" }), example("同月21,750元，实际22天×8小时", { amount: "21750", purpose: "worked-time" })],
     };
     case "us-hourly-to-annual": return {
-      intro: "Turn an hourly rate into a yearly gross-pay estimate using your paid hours and weeks. Adjust the schedule instead of assuming every job uses 40 hours and 52 weeks.",
-      answer: `$25 an hour × 40 paid hours a week × 52 paid weeks is ${money({})} a year, or an average ${money({}, 1)} a month, before deductions. With 50 paid weeks, the annual total is ${money({ weeks: "50" })}.`,
+      intro: "How much do you earn a year? Enter your hourly rate, paid hours and weeks to see your gross salary.",
+      answer: `At $25 an hour for 40 hours a week, you earn ${money({})} in 52 paid weeks or ${money({ weeks: "50" })} in 50.`,
+      formulaHeading: "How to convert hourly pay to a yearly salary",
       formula: "Annual gross income = hourly rate × paid hours per week × paid weeks per year + additional annual cash bonus.",
       sections: [{ heading: "Choose paid weeks, including paid leave", paragraphs: [
         "A 52-week estimate assumes the entered paid hours are covered throughout the reference year. Paid vacation can be included in those weeks; unpaid time off should be left out. A seasonal or part-year job may need fewer paid weeks even if its hourly rate is unchanged.",
@@ -93,8 +94,9 @@ export function getSalaryContent(page: ToolPage): SalaryContent {
       examples: [example("$25/hour · 40 hours/week · 52 paid weeks"), example("$25/hour · 40 hours/week · 50 paid weeks", { weeks: "50" }), example("$25/hour · 20 hours/week · 52 paid weeks", { hours: "20" })],
     };
     case "us-annual-to-hourly": return {
-      intro: "See what an annual gross salary works out to per paid hour. Enter the hours and weeks behind the salary, and make clear whether bonuses are already included.",
-      answer: `A $52,000 annual gross salary divided by 40 paid hours a week and 52 paid weeks equals ${money({}, 2)} per paid hour. At 35 paid hours a week, the same salary is about ${money({ hours: "35" }, 2)} per paid hour.`,
+      intro: "Enter your annual pay, weekly hours and paid weeks to see what you earn per hour before deductions.",
+      answer: `With 52 paid weeks, a $52,000 salary works out to ${money({}, 2)} an hour at 40 hours a week or ${money({ hours: "35" }, 2)} at 35.`,
+      formulaHeading: "How to calculate your hourly rate from an annual salary",
       formula: "Hourly equivalent = annual gross income included in the calculation ÷ (paid hours per week × paid weeks per year).",
       sections: [{ heading: "The 2,080-hour assumption is a choice", paragraphs: [
         "Forty paid hours multiplied by 52 paid weeks gives 2,080 reference hours. That is a convenient model, not a universal measure of how much every salaried employee works. A different paid schedule changes the denominator and the hourly equivalent.",

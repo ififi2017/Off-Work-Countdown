@@ -1,5 +1,5 @@
 import { siteConfig } from "@/config/site";
-import { defaultLocale } from "@/i18n-config";
+import { defaultLocale, getBaseLanguage, locales, type Locale } from "@/i18n-config";
 import {
   contentSlugs,
   resolveContentLocale,
@@ -16,8 +16,9 @@ export function officialHomeUrl(lang: string): string {
 }
 
 export function officialPageUrl(lang: string, slug: ContentSlug): string {
-  // Support pages are en / zh-CN only.
-  return `${siteConfig.officialSiteUrl}/${resolveContentLocale(lang)}/${slug}`;
+  const uiLocale = slug === "download" ? getBaseLanguage(lang) : null;
+  const locale = uiLocale && locales.includes(uiLocale as Locale) ? uiLocale : resolveContentLocale(lang);
+  return `${siteConfig.officialSiteUrl}/${locale}/${slug}`;
 }
 
 export function webAppPageUrl(lang: string, path = ""): string {

@@ -1,4 +1,4 @@
-// Used by the Desktop export for Web-only ad components.
+// Used by the Desktop export for Web-only ads and download invitations.
 export function AdSenseLoader() {
   return null;
 }
@@ -8,5 +8,9 @@ export function AdSenseUnit() {
 }
 
 export function AdFreeInvite() {
+  return null;
+}
+
+export function DesktopDownloadInvite() {
   return null;
 }

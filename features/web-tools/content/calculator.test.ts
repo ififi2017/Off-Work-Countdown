@@ -7,6 +7,18 @@ const us = pageRegistry.find((page) => page.id === "us-hourly-to-annual")!;
 const cn = pageRegistry.find((page) => page.id === "cn-monthly-to-hourly")!;
 
 describe("salary form calculation contract", () => {
+  it.each([
+    ["hourly", "25", "Annual gross income", 52000],
+    ["annual", "52000", "Hourly equivalent", 25],
+    ["monthly", "4000", "Annual gross income", 48000],
+  ] as const)("surfaces the corresponding breakdown row for %s input", (incomeKind, amount, label, value) => {
+    const result = calculateDisplay({ ...initialCalculatorState(us), incomeKind, amount }, "en");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.conversion).toEqual({ label, value });
+    expect(result.rows).toContain(result.conversion);
+  });
+
   it("renders every page's public example through the same calculation path", () => {
     for (const page of pageRegistry.filter((item) => item.kind === "salary")) {
       const result = calculateDisplay(initialCalculatorState(page), page.lang);

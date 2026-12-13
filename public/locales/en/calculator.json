@@ -1,9 +1,9 @@
 {
-  "metaTitle": "Work Hours & Finish Time Calculator (With Break) — DoneAt",
-  "metaDescription": "Find what time you finish work from your start time, hours and break — or total hours worked minus unpaid lunch. Night shifts included, free in browser.",
-  "heading": "Work hours calculator",
-  "intro": "See when your day ends, or how many hours a shift really is. Unpaid breaks come off, and shifts past midnight end the next day.",
-  "backToApp": "Countdown",
+  "metaTitle": "What Time Do I Finish Work? Work Hours Calculator — DoneAt",
+  "metaDescription": "Starting work at 7, 8 or 9 AM? Find your finish time with or without an unpaid lunch. Try an 8-hour shift, adjust your hours and count down to clock-out.",
+  "heading": "What time do I finish work?",
+  "intro": "If you start at 7 AM and work 8 hours with a 30-minute unpaid break, you finish at 3:30 PM.",
+  "backToApp": "Workday countdown",
   "modeFinish": "When do I finish?",
   "modeHours": "How many hours?",
   "startLabel": "Start",
@@ -33,10 +33,12 @@
   "adTitle": "Keep the end of your day in view",
   "adBody": "DoneAt counts down to the end of your shift on your Home Screen, desktop and menu bar, reminds you before you leave, and handles rotating rosters.",
   "adCta": "See the apps",
-  "howHeading": "How it's calculated",
+  "exampleHeading": "When does an 8-hour shift end?",
+  "exampleHint": "Pick a finish time to try a shift with 0, 30 or 60 minutes of unpaid break.",
+  "howHeading": "How to calculate work hours with breaks",
   "howBody": [
-    "Hours worked is the time from start to finish minus any unpaid break. When the end time is earlier than the start, the shift runs past midnight and ends the next day.",
-    "Your finish time is your start time plus the hours you need to work plus the break. Everything is worked out in your browser; nothing you enter is sent anywhere."
+    "Add your working hours and any unpaid break to your start time. If you start at 9 AM and work 8 hours, you finish at 5 PM with a paid lunch or 6 PM with an hour of unpaid lunch.",
+    "Already know your finish time? Choose “How many hours?” to subtract unpaid breaks and see your daily and weekly totals. If you finish earlier on the clock than you started, the calculator counts through midnight."
   ],
   "presetsHeading": "Common schedules"
 }

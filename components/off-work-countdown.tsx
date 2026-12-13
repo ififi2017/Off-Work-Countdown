@@ -58,6 +58,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { TimeSelector } from "./TimeSelector";
 import { LanguageSelector } from "./LanguageSelector";
 import { HeroScrollButton } from "./HeroScrollButton";
+import { DesktopDownloadInvite } from "@/components/DesktopDownloadInvite";
 import { NativeShowcase } from "./NativeShowcase";
 import { WebFourEntry } from "./WebFourEntry";
 import { ThemeToggle, Theme } from "./ThemeToggle";
@@ -2659,7 +2660,7 @@ export function OffWorkCountdown({
   // 一致，不会产生 hydration 不匹配。
   const isCustomTheme = theme === "cyberpunk" || theme === "sunset";
   // 浏览器里打开的普通网页（非 PWA 独立窗口、非桌面 / iOS 壳）。只有它有
-  // 「首屏只放卡片、往下滚才是说明与下载」的版式；其余形态的排布一律不动。
+  // 首屏卡片和下载入口，往下滚才是说明与 App 展示。
   const isWebPage = IS_WEB_BUILD && !isAppShell;
 
   // 本周与今年的累计，完全由配置推算（见 lib/summary.ts 的说明）。
@@ -3172,14 +3173,13 @@ export function OffWorkCountdown({
           isAppShell ? "flex min-h-0 flex-1 flex-col" : "w-full"
         }
       >
-      {/* 首屏：只有卡片，上下左右居中。浏览器缩成小窗时看到的正好是整张卡片；
-          说明、下载与页脚都在首屏以下。其他形态用 contents 让这一层消失。 */}
+      {/* 首屏中间是卡片和下载入口，其他形态用 contents 让这一层消失。 */}
       <section
         className={
           isWebPage
-            ? // 手机与电脑一样居中。底部 pb-20 给「获取 App」入口留位置，
-              // 卡片因此略高于几何中心，看起来反而更稳。说明与下载在首屏以下。
-              "relative mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-center pb-20 pt-6 sm:pt-8"
+            ? // 下载邀请用掉「获取 App」预留区的 2.5rem（间距 + 一行），
+              // 避免挂载或关闭它时计时卡片上下移动。
+              "group/timer relative mx-auto flex min-h-[100svh] w-full max-w-md flex-col justify-center pb-20 pt-6 has-[[data-desktop-invite]]:pb-10 sm:pt-8"
             : "contents"
         }
       >
@@ -4343,6 +4343,7 @@ export function OffWorkCountdown({
         )}
         </div>
       </Card>
+      {isWebPage && isMounted && !isSharedView && <DesktopDownloadInvite />}
       {isWebPage && !showCountdown && !isSharedView && (
         <WebFourEntry lang={lang} startTime={startTime} endTime={endTime} />
       )}
@@ -4354,19 +4355,18 @@ export function OffWorkCountdown({
         />
       )}
       {/* 宽屏首屏左右各一个竖幅广告，打开页面不用滚动就能看到。两侧统一随页面
-          滚动，避免单侧吸附在展开卡片时错位（AdSense 也禁止两侧对称吸附）。
-          右栏等桌面版下载邀请退场后再加载，避免页面 UI 盖住广告。 */}
+          滚动，避免单侧吸附在展开卡片时错位。下载邀请留在中间，两侧一起加载。 */}
       {isWebPage && (
         <>
           <AdSenseUnit placement="homeRailLeft" closeLabel={t("close")} className="absolute right-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
-          <AdSenseUnit placement="homeRailRight" closeLabel={t("close")} avoidDesktopInvite className="absolute left-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
+          <AdSenseUnit placement="homeRailRight" closeLabel={t("close")} className="absolute left-[calc(100%+3rem)] top-1/2 z-30 -translate-y-1/2" />
         </>
       )}
       </section>
 
       {/* 首屏以下：说明、下载与页脚。与此前同样只在设置态渲染（服务端首屏就是
           设置态），所以这些文字都在初始 HTML 里，搜索引擎读得到；运行态整页
-          只剩卡片。PWA 独立窗口里卡片占满全屏，不渲染这一段。 */}
+          不显示以下介绍。PWA 独立窗口里卡片占满全屏，不渲染这一段。 */}
       {isWebPage && !showCountdown && (
         // 底部留出悬浮「回到倒计时」按钮的高度，页脚链接不会被它盖住。
         <div className="mx-auto w-full max-w-5xl pb-24">
@@ -4483,7 +4483,7 @@ export function OffWorkCountdown({
               ).map(([slug, label]) => (
                 <a
                   key={slug}
-                  href={officialPageUrl(lang, slug)}
+                  href={slug === "download" ? officialDownloadUrlFromWeb(lang) : officialPageUrl(lang, slug)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="whitespace-nowrap transition-colors hover:text-gray-900 dark:hover:text-gray-100"

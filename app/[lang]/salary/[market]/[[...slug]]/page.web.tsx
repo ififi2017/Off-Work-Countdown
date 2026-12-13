@@ -38,7 +38,7 @@ export default async function SalaryPage({ params }: { params: Promise<PageParam
     <SalaryCalculator page={page} />
     <AdSenseUnit placement="toolsInline" lazy className="mt-10" />
     <section className="mt-10" aria-labelledby="formula-heading">
-      <h2 id="formula-heading" className="text-xl font-semibold">{zh ? "怎么算" : "The calculation"}</h2>
+      <h2 id="formula-heading" className="text-xl font-semibold">{content.formulaHeading ?? (zh ? "怎么算" : "The calculation")}</h2>
       <p className="mt-3 rounded-lg bg-gray-100 p-4 text-sm leading-7 dark:bg-gray-900">{content.formula}</p>
     </section>
     <section className="mt-10" aria-labelledby="examples-heading">

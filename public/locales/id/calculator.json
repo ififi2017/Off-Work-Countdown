@@ -1,8 +1,8 @@
 {
-  "metaTitle": "Kalkulator jam pulang kerja & hitung jam kerja — DoneAt",
-  "metaDescription": "Hitung jam pulang kerja dari jam masuk, lama kerja, dan istirahat, atau berapa jam satu sif setelah dipotong istirahat tak dibayar. Termasuk sif malam. Gratis di browser.",
+  "metaTitle": "Kalkulator Jam Kerja Harian dan Mingguan — DoneAt",
+  "metaDescription": "Hitung jam kerja dari jam masuk dan pulang setelah dikurangi waktu istirahat. Lihat total per hari dan per minggu, termasuk untuk sif malam.",
   "heading": "Kalkulator jam kerja",
-  "intro": "Lihat jam berapa kamu pulang hari ini, atau berapa jam sebenarnya satu sif. Istirahat tak dibayar dipotong, dan sif yang lewat tengah malam selesai keesokan harinya.",
+  "intro": "Masuk jam 8 pagi, pulang jam 5 sore, berapa jam kerja? Setelah dikurangi 1 jam istirahat, hasilnya 8 jam sehari atau 40 jam dalam 5 hari.",
   "backToApp": "Hitung mundur",
   "modeFinish": "Jam berapa pulang?",
   "modeHours": "Berapa jam kerja?",
@@ -33,10 +33,12 @@
   "adTitle": "Jam pulang selalu terlihat",
   "adBody": "DoneAt menghitung mundur sampai akhir sif di layar utama, komputer, dan bar menu, mengingatkan sebelum pulang, dan bisa mengatur sif bergilir.",
   "adCta": "Lihat aplikasinya",
-  "howHeading": "Cara menghitung",
+  "exampleHeading": "Kapan sif 8 jam berakhir?",
+  "exampleHint": "Setiap kolom menunjukkan durasi istirahat tanpa upah yang berbeda. Pilih jam pulang untuk mencoba sif tersebut.",
+  "howHeading": "Cara menghitung jam kerja setelah dikurangi istirahat",
   "howBody": [
-    "Jam kerja adalah waktu dari masuk sampai pulang dikurangi istirahat tak dibayar. Kalau jam pulang lebih awal dari jam masuk, sif itu lewat tengah malam dan selesai keesokan harinya.",
-    "Jam pulang adalah jam masuk ditambah lama kerja ditambah istirahat. Semua dihitung di browser kamu; apa pun yang kamu isi tidak dikirim ke mana pun."
+    "Kurangi selisih jam masuk dan jam pulang dengan waktu istirahat yang tidak dibayar. Kalau jam pulang lebih awal dari jam masuk, kalkulator menganggap sif berakhir keesokan harinya.",
+    "Total mingguan menggunakan jam kerja yang sama setiap hari. Kalau kamu sudah tahu berapa lama harus bekerja, pilih “Jam berapa pulang?” untuk menghitung waktu pulang."
   ],
   "presetsHeading": "Jam kerja umum"
 }

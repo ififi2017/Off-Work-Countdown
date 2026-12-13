@@ -33,6 +33,8 @@
   "adTitle": "Mesai bitişi hep gözünün önünde",
   "adBody": "DoneAt; ana ekranda, bilgisayarda ve menü çubuğunda vardiyanın sonuna geri sayar, çıkmadan önce hatırlatır ve dönüşümlü vardiyaları planlar.",
   "adCta": "Uygulamaları gör",
+  "exampleHeading": "8 saatlik vardiya ne zaman biter?",
+  "exampleHint": "Her sütun farklı bir ücretsiz mola süresini gösterir. Vardiyayı denemek için bir çıkış saati seç.",
   "howHeading": "Nasıl hesaplanır",
   "howBody": [
     "Çalışma süresi, girişten çıkışa geçen süreden ücretsiz molanın düşülmesiyle bulunur. Çıkış saati giriş saatinden erkense vardiya gece yarısını geçer ve ertesi gün biter.",

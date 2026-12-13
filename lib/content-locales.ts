@@ -1,4 +1,4 @@
-// 长文（FAQ / how-it-works / about / download / privacy）已经迁到官网。
+// 长文（FAQ / how-it-works / about / privacy）和下载页已经迁到官网。
 // 本模块负责：
 // 1. 把界面语言映射到官网长文语言（只有 en / zh-CN）
 // 2. 定义预设页支持的语言（所有 19 种 UI 语言）
@@ -8,7 +8,7 @@
 
 import { locales } from "@/i18n-config";
 
-// 官网长文页面只有中英两版（FAQ / how-it-works / about / download / privacy）
+// 官网长文只有中英两版。下载页与首页一样支持所有界面语言。
 export const longFormLocales = ["en", "zh-CN"] as const;
 
 export type LongFormLocale = (typeof longFormLocales)[number];

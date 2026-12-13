@@ -29,14 +29,14 @@ const DEFAULT_BASE_URL = "https://off.rainif.com";
 const REPORT_USER_AGENT = "off-work-countdown-report/1.0";
 
 /**
- * 报表里逐个列出的下载渠道，顺序即卡片里的展示顺序。
+ * 官网下载外链。s:download_from_web 是从各个 Web 入口到达下载页的次数，
+ * 不能加进外链点击，也不能单独归因给桌面邀请。
  *
  * 2026-08-29 下载页迁移到 doneat.app，原有的 `e:desktop_download_*` 已无触发点，
  * 改为读取网站端的 `s:` 事件。如果网站 Redis 未配置或与产品端不在同一个库，
  * 这些计数会是 0——可以接受，不会报错。
  */
 const DOWNLOAD_CHANNELS = [
-  ["s:download_from_web", "从 Web 版来"],
   ["s:app_store_open", "App Store"],
   ["s:microsoft_store_open", "微软商店"],
   ["s:github_releases_open", "GitHub Releases"],
@@ -51,14 +51,14 @@ const RATIOS = [
     to: "share_convert",
   },
   {
-    label: "下载邀请 → 进入下载页",
+    label: "桌面邀请显示 → 点击下载",
     from: "desktop_invite_view",
     to: "desktop_invite_open",
   },
   {
-    label: "Web 版邀请 → 到达官网下载页",
-    from: "desktop_invite_open",
-    to: "s:download_from_web",
+    label: "无广告邀请显示 → 点击获取 App",
+    from: "ad_free_invite_view",
+    to: "ad_free_invite_open",
   },
 ];
 
@@ -210,7 +210,7 @@ function ratio(counts, from, to) {
   const numerator = counts[to] ?? 0;
   if (denominator === 0) return null;
   return {
-    pct: Math.round((numerator / denominator) * 100),
+    pct: Math.round((numerator / denominator) * 1000) / 10,
     numerator,
     denominator,
   };
@@ -269,12 +269,22 @@ export function buildReportCard({ period, buckets, dailyRows = [], repo }) {
   const headlines = [
     ["倒计时开始", (c) => c.countdown_start ?? 0],
     ["分享落地", (c) => c.share_land ?? 0],
-    ["下载合计", sumDownloads],
+    ["官网下载外链点击", sumDownloads],
   ];
   for (const [label, pick] of headlines) {
     const value = pick(current.counts);
     const delta = previous ? formatDelta(value, pick(previous.counts)) : "";
     lines.push(`${label} **${value}**${delta}`);
+  }
+
+  const counts = current.counts;
+  if (counts["s:download_from_web"] != null) {
+    lines.push(`从 Web 到达官网下载页 **${counts["s:download_from_web"]}**`);
+  }
+  if (counts.calculator_example_apply || counts.calculator_start || counts.calculator_app_open) {
+    lines.push("");
+    lines.push("**工时计算器**");
+    lines.push(`套用示例 **${counts.calculator_example_apply ?? 0}** · 开始倒计时 **${counts.calculator_start ?? 0}** · 点击 App 官网 **${counts.calculator_app_open ?? 0}**`);
   }
 
   // 按量降序：报表是用来看「哪条渠道在起量」的，固定顺序会让人自己去比大小。
@@ -287,7 +297,7 @@ export function buildReportCard({ period, buckets, dailyRows = [], repo }) {
   if (channels.length > 0) {
     const busiest = channels[0].value;
     lines.push("");
-    lines.push("**下载渠道**");
+    lines.push("**官网下载外链点击明细**");
     for (const c of channels) {
       lines.push(`${c.name} **${c.value}** \`${bar(c.value, busiest)}\``);
     }

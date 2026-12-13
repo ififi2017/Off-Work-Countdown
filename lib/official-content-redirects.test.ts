@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { locales } from "../i18n-config";
 import { contentSlugs } from "./content-locales";
+import { officialPageUrl } from "./site-urls";
 import {
   CONTENT_SLUGS,
   UI_LOCALES,
@@ -22,10 +23,14 @@ describe("official content redirects", () => {
       redirects.map((item) => [item.source, item])
     );
 
-    expect(bySource["/en/download"]).toMatchObject({
-      destination: "https://doneat.app/en/download",
-      statusCode: 301,
-    });
+    for (const lang of locales) {
+      for (const slug of contentSlugs) {
+        expect(bySource[`/${lang}/${slug}`]).toMatchObject({
+          destination: officialPageUrl(lang, slug),
+          statusCode: 301,
+        });
+      }
+    }
     expect(bySource["/zh-CN/privacy"]).toMatchObject({
       destination: "https://doneat.app/zh-CN/privacy",
       statusCode: 301,
@@ -41,8 +46,6 @@ describe("official content redirects", () => {
 
     expect(bySource["/en"]).toBeUndefined();
     expect(bySource["/en/996"]).toBeUndefined();
-    expect(
-      redirects.some((item) => item.destination.includes("/ja/"))
-    ).toBe(false);
+    expect(bySource["/ja/download"].destination).toBe("https://doneat.app/ja/download");
   });
 });
