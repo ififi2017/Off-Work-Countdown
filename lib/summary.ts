@@ -1131,3 +1131,171 @@ export function summarize(params: {
 
   return { days, hours, earnings };
 }
+
+// ---------------------------------------------------------------------------
+// Week summary ("this week"): the plan as a cup, the work as water.
+// ---------------------------------------------------------------------------
+
+/**
+ * The seven civil dates (YYYY-MM-DD) of the week holding `dayKey`, starting on
+ * `firstWeekday` (0 = Sunday … 6 = Saturday, the `workdays` numbering). The
+ * week start is the person's calendar setting, not a fixed Monday. Pure
+ * Gregorian arithmetic on the date, so it has no time zone. An invalid key or
+ * weekday gives an empty list.
+ */
+export function weekDayKeys(dayKey: string, firstWeekday: number): string[] {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
+  if (!match || !Number.isInteger(firstWeekday) || firstWeekday < 0 || firstWeekday > 6) return [];
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return [];
+  }
+  const back = (date.getUTCDay() - firstWeekday + 7) % 7;
+  return Array.from({ length: 7 }, (_, index) => {
+    const next = new Date(date.getTime() + (index - back) * 86_400_000);
+    const y = String(next.getUTCFullYear()).padStart(4, "0");
+    const m = String(next.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(next.getUTCDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  });
+}
+
+/**
+ * One civil date of the week. The actual side is exactly a
+ * `RecordsActualForecastDay` (salary fields are ignored); `scheduledSegments`
+ * adds what the plan had for the date.
+ */
+export interface WeekSummaryDay {
+  dayKey: string;
+  /**
+   * The plan for this date in effective segments (breaks removed): the
+   * schedule after calendar exceptions and logged leave, before the person's
+   * own edits of the day. Empty for a rest day, a holiday or a day of leave.
+   */
+  scheduledSegments: RecordsSummarySegment[];
+  /** As in `RecordsActualForecastDay`: null is a day still to come. */
+  actualKind?: "corrected" | "observed" | "scheduled" | null;
+  resolvedSegments: RecordsSummarySegment[];
+  overtimeSegments: RecordsSummarySegment[];
+  overtimeCountedMs?: number | null;
+  observations: RecordsSummaryObservation[];
+  isActiveAnchor: boolean;
+}
+
+export interface WeekSummary {
+  /** Effective planned time of every day in the week: the cup. */
+  scheduledMs: number;
+  /** Days of the week the plan has work on ("5 shifts this week"). */
+  scheduledDays: number;
+  /** Time worked so far, today's running share included: the water. */
+  actualMs: number;
+  /**
+   * Overtime worked so far, the existing per-day definition summed
+   * (`actualOvertimeHours` of `summarizeRecordsActualAndForecast`).
+   */
+  overtimeMs: number;
+  /** How far the water stands above the rim: max(0, actual − scheduled). */
+  overflowMs: number;
+  /**
+   * Days that are over and have a result: a planned workday whose work has
+   * ended, or a day off that holds overtime. Zero means "no result yet".
+   */
+  settledDays: number;
+  /** Settled planned workdays with no overtime that ended by the planned end. */
+  onTimeDays: number;
+  /** Settled days holding overtime. */
+  overtimeDays: number;
+}
+
+/**
+ * The week in one figure set (plan: "this week"). No salary. Hours and
+ * overtime are the existing Records rules applied to the week's days, so they
+ * agree with the week's other figures; the rule adds only the plan total and
+ * the on-time / overtime day counts.
+ *
+ * A day counts towards those days only once it is over: it has an actual
+ * kind, does not own the running shift, and every segment it holds ended by
+ * `asOfMs`. On time means the actual end (the last stop for an observed day,
+ * the last recorded segment otherwise) is no later than the planned end and
+ * the day holds no overtime. A late stop without declared overtime is
+ * neither, as it is neither elsewhere.
+ */
+export function summarizeWeek(params: { days: WeekSummaryDay[]; asOfMs: number }): WeekSummary {
+  const asOfMs = params.asOfMs;
+  const toRecordsDay = (day: WeekSummaryDay): RecordsActualForecastDay => ({
+    dayKey: day.dayKey,
+    actualKind: day.actualKind ?? null,
+    resolvedSegments: day.resolvedSegments,
+    plannedSegments: day.scheduledSegments,
+    overtimeSegments: day.overtimeSegments,
+    overtimeCountedMs: day.overtimeCountedMs ?? null,
+    observations: day.observations,
+    isActiveAnchor: day.isActiveAnchor,
+  });
+  const actualOf = (days: WeekSummaryDay[]) => summarizeRecordsActualAndForecast({
+    days: days.map(toRecordsDay),
+    dailySalary: null,
+    asOfMs,
+  });
+
+  const week = actualOf(params.days);
+  let scheduledMs = 0;
+  let scheduledDays = 0;
+  let settledDays = 0;
+  let onTimeDays = 0;
+  let overtimeDays = 0;
+  for (const day of params.days) {
+    const plannedMs = mergedSegmentDuration(day.scheduledSegments);
+    if (plannedMs > 0) {
+      scheduledMs += plannedMs;
+      scheduledDays += 1;
+    }
+    const isActual = day.actualKind === "corrected" || day.actualKind === "observed" || day.actualKind === "scheduled";
+    if (!isActual || day.isActiveAnchor) continue;
+    const latestEnd = latestSegmentEnd([...day.scheduledSegments, ...day.resolvedSegments, ...day.overtimeSegments]);
+    if (latestEnd === null || latestEnd > asOfMs) continue;
+    const one = actualOf([day]);
+    const overtimeMs = Math.round(one.actualOvertimeHours * 3_600_000);
+    if (overtimeMs > 0) {
+      settledDays += 1;
+      overtimeDays += 1;
+      continue;
+    }
+    if (plannedMs <= 0 || one.actual.hours <= 0) continue;
+    settledDays += 1;
+    const plannedEnd = latestSegmentEnd(day.scheduledSegments);
+    const actualEnd = day.actualKind === "observed"
+      ? latestObservedStop(day.observations) ?? plannedEnd
+      : latestSegmentEnd(day.resolvedSegments);
+    if (plannedEnd !== null && actualEnd !== null && actualEnd <= plannedEnd) onTimeDays += 1;
+  }
+  // Whole milliseconds: the shared rules report hours, which do not round-trip.
+  const actualMs = Math.round(week.actual.hours * 3_600_000);
+  const overtimeMs = Math.round(week.actualOvertimeHours * 3_600_000);
+  return {
+    scheduledMs,
+    scheduledDays,
+    actualMs,
+    overtimeMs,
+    overflowMs: Math.max(0, actualMs - scheduledMs),
+    settledDays,
+    onTimeDays,
+    overtimeDays,
+  };
+}
+
+function latestSegmentEnd(segments: RecordsSummarySegment[]): number | null {
+  const ends = segments
+    .filter(segment => Number.isFinite(segment.startAtMs) && Number.isFinite(segment.endAtMs) && segment.endAtMs > segment.startAtMs)
+    .map(segment => segment.endAtMs);
+  return ends.length > 0 ? Math.max(...ends) : null;
+}
+
+function latestObservedStop(observations: RecordsSummaryObservation[]): number | null {
+  const stops = observations
+    .filter(value => value.kind === "stopped" && Number.isFinite(value.occurredAtMs))
+    .map(value => value.occurredAtMs);
+  return stops.length > 0 ? Math.max(...stops) : null;
+}
