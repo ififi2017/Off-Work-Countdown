@@ -1194,9 +1194,23 @@ export interface WeekSummary {
   /**
    * Overtime worked so far, the existing per-day definition summed
    * (`actualOvertimeHours` of `summarizeRecordsActualAndForecast`).
+   *
+   * This and `overflowMs` are different figures. Overtime belongs to the days
+   * it was worked on: a Monday that ran two hours over holds two hours of
+   * overtime even while the week as a whole is still short of its plan, and a
+   * day off that holds overtime adds to it. Use this one wherever overtime is
+   * named or counted: the overtime amount, its share of a weekly limit, and
+   * the limit's notices.
    */
   overtimeMs: number;
-  /** How far the water stands above the rim: max(0, actual − scheduled). */
+  /**
+   * How far the week's worked time stands above its planned time:
+   * max(0, actual − scheduled). It is zero until the week as a whole has
+   * passed its plan, however much overtime single days already hold, and
+   * hours a day falls short of its plan (a late start, an early stop) count
+   * against it. It only sizes what is drawn above a full week; it is not an
+   * overtime figure.
+   */
   overflowMs: number;
   /**
    * Days that are over and have a result: a planned workday whose work has
