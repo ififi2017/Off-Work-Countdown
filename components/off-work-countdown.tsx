@@ -4343,10 +4343,17 @@ export function OffWorkCountdown({
         )}
         </div>
       </Card>
-      {isWebPage && isMounted && !isSharedView && <DesktopDownloadInvite />}
-      {isWebPage && !showCountdown && !isSharedView && (
-        <WebFourEntry lang={lang} startTime={startTime} endTime={endTime} />
-      )}
+      {/* 卡片下只留一条邀请：设置时先是 4.0 网页版，关掉后或倒计时中是桌面版。 */}
+      {isWebPage && isMounted && !isSharedView && (showCountdown ? (
+        <DesktopDownloadInvite />
+      ) : (
+        <WebFourEntry
+          lang={lang}
+          startTime={startTime}
+          endTime={endTime}
+          otherwise={<DesktopDownloadInvite />}
+        />
+      ))}
       {isWebPage && !showCountdown && (
         <HeroScrollButton
           targetId="apps"
