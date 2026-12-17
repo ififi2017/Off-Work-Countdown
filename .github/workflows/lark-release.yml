@@ -22,6 +22,8 @@ jobs:
           LARK_SIGN_SECRET: ${{ secrets.LARK_SIGN_SECRET }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
         run: |
           set -euo pipefail
           # 只列安装包：清单、签名和校验和文件不是给人下载的。
@@ -34,8 +36,8 @@ jobs:
                 url: .url,
                 mirrorUrl: ("https://gh-proxy.com/" + .url)}]')
           node scripts/lark-notify.mjs release-published "$(jq -nc \
-            --arg repo "${{ github.repository }}" \
+            --arg repo "$REPO" \
             --arg version "${TAG#desktop-v}" \
-            --arg releaseUrl "${{ github.event.release.html_url }}" \
+            --arg releaseUrl "$RELEASE_URL" \
             --argjson assets "$assets" \
             '$ARGS.named')"

@@ -99,12 +99,15 @@ jobs:
 
       - name: Resolve release tag
         id: tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            echo "name=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          if [ "$REF_TYPE" = "tag" ]; then
+            printf 'name=%s\n' "$REF_NAME" >> "$GITHUB_OUTPUT"
           else
             version=$(node -p "require('./package.json').version")
-            echo "name=desktop-v${version}" >> "$GITHUB_OUTPUT"
+            printf 'name=desktop-v%s\n' "$version" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build and upload latest-cn.json
@@ -147,9 +150,10 @@ jobs:
           LARK_WEBHOOK: ${{ secrets.LARK_WEBHOOK }}
           LARK_SIGN_SECRET: ${{ secrets.LARK_SIGN_SECRET }}
           TAG: ${{ steps.tag.outputs.name }}
+          REPO: ${{ github.repository }}
         run: |
           node scripts/lark-notify.mjs release-draft "$(jq -nc \
-            --arg repo "${{ github.repository }}" \
+            --arg repo "$REPO" \
             --arg version "${TAG#desktop-v}" \
-            --arg releaseUrl "https://github.com/${{ github.repository }}/releases/tag/$TAG" \
+            --arg releaseUrl "https://github.com/$REPO/releases/tag/$TAG" \
             '$ARGS.named')"
