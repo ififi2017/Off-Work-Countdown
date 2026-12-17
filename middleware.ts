@@ -5,11 +5,11 @@ import { parseShareParams } from "./lib/share";
 import { siteConfig } from "./config/site";
 
 /**
- * How old share links leave for DoneAt 4.0 for the web. 302 while the move
- * is new, so a mistake is not cached for good; the owner switches it to 308
- * once it has held. The one place to change.
+ * How old share links leave for DoneAt 4.0 for the web. Permanent since the
+ * move held for a week as a 302. Browsers may keep a 308 for good, so the
+ * share landing has to go on reading every link sent there.
  */
-export const SHARE_REDIRECT_STATUS: 302 | 308 = 302;
+export const SHARE_REDIRECT_STATUS = 308;
 
 /**
  * A share link on this site (`/` or `/{lang}`, with `?s=…&from=share|reply`,

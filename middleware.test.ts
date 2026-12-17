@@ -103,8 +103,8 @@ describe("old share links move to DoneAt 4.0 for the web", () => {
     headers: { "accept-language": "ja" },
   }));
 
-  it("starts as a temporary redirect, switched to 308 in one place", () => {
-    expect(SHARE_REDIRECT_STATUS).toBe(302);
+  it("is a permanent redirect", () => {
+    expect(SHARE_REDIRECT_STATUS).toBe(308);
   });
 
   it.each([
