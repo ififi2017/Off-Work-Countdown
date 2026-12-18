@@ -979,3 +979,19 @@ void owc_on_effective_appearance_change(void (*callback)(void)) {
         }
     });
 }
+
+// 菜单栏标题每秒由 tray-icon 调用 -setTitle: 刷新，该调用沿用按钮现有字体。
+// 系统默认字体的数字是比例宽度，“1”比“0”窄，倒计时每跳一秒标题宽度就变，
+// 整个状态栏项随之左右抖动（issue #442）。这里只换成等宽数字的同字号字体。
+void owc_use_monospaced_digit_status_title(void *statusItemPointer) {
+    if (statusItemPointer == NULL) {
+        return;
+    }
+    NSStatusItem *statusItem = (__bridge NSStatusItem *)statusItemPointer;
+    NSStatusBarButton *button = statusItem.button;
+    if (button == nil) {
+        return;
+    }
+    CGFloat size = button.font.pointSize > 0 ? button.font.pointSize : [NSFont systemFontSize];
+    button.font = [NSFont monospacedDigitSystemFontOfSize:size weight:NSFontWeightRegular];
+}
