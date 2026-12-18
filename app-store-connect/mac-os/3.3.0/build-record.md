@@ -61,7 +61,11 @@ use a build above the highest one uploaded.
 - `altool --upload-app`: succeeded, delivery
   `e9dadea1-4292-4fa7-80dc-926166d39798`; build 3.3.0 (3.3.0) processed as
   `VALID` (`APP_STORE_ELIGIBLE`).
+- `asc:sync --apply --config app-store-connect/mac-os/3.3.0.json` created
+  macOS 3.3.0 (`PREPARE_FOR_SUBMISSION`); App Store Connect carried the 3.2.5
+  listing over, and the sync set What's New in all 20 localizations. A fresh
+  plan has no changes.
 - No build selected, nothing submitted.
 
-Not yet done: creating or updating the macOS 3.3.0 version in App Store
-Connect, selecting this build and submitting it for review.
+Not yet done: selecting build 3.3.0, answering export compliance (the build
+has no `usesNonExemptEncryption` value) and submitting for review.
