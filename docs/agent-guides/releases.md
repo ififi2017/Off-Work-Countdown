@@ -78,7 +78,7 @@ npm run pack:macappstore
 
 - A macOS `CFBundleVersion` must be higher than every earlier upload, not just
   within its version (90061). 3.2.1 shipped as build 3.2.10, so later builds
-  need a higher number (3.2.3 shipped as 3.2.30; 3.3.0 as 3.3.0, see
+  need a higher number (3.2.3 as 3.2.30, 3.2.5 as 3.2.50, 3.3.0 as 3.3.0; see
   `app-store-connect/mac-os/3.3.0/build-record.md`). Set both host and widget:
   `OWC_WIDGET_BUILD_NUMBER=<n>` and
   `--config '{"bundle":{"macOS":{"bundleVersion":"<n>"}}}'` on `tauri build`.

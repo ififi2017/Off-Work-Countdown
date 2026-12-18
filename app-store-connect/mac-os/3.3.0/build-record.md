@@ -49,9 +49,9 @@ node scripts/embed-macos-profile.mjs && npm run pack:macappstore
 
 ## Build number
 
-No record in this repository gives the build number of macOS 3.2.5. Build
-3.3.0 is higher than any 3.2.x build, and `altool --validate-app` accepted it
-(no 90061). `CFBundleVersion` allows at most three integers, so a rebuild of
+App Store Connect lists the earlier macOS builds as 3.2.4 (3.2.40) and 3.2.5
+(3.2.50); neither has a record in this repository. Build 3.3.0 is higher than
+all of them, and `altool --validate-app` accepted it (no 90061). `CFBundleVersion` allows at most three integers, so a rebuild of
 3.3.0 needs a number such as 3.3.1, and any later product version must then
 use a build above the highest one uploaded.
 
