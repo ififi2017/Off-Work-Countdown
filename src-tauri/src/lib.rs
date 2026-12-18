@@ -435,6 +435,7 @@ mod native_mini {
         );
         fn owc_effective_appearance_is_dark() -> i32;
         fn owc_on_effective_appearance_change(callback: Option<extern "C" fn()>);
+        fn owc_use_monospaced_digit_status_title(status_item: *mut std::ffi::c_void);
     }
 
     fn c_string(value: &str) -> CString {
@@ -525,6 +526,16 @@ mod native_mini {
 
     pub fn on_effective_appearance_change(callback: extern "C" fn()) {
         unsafe { owc_on_effective_appearance_change(Some(callback)) }
+    }
+
+    /// 让菜单栏倒计时使用等宽数字，避免每秒跳动时标题宽度变化（issue #442）。
+    pub fn use_monospaced_digit_status_title(tray: &tauri::tray::TrayIcon) {
+        let _ = tray.with_inner_tray_icon(|inner| {
+            if let Some(item) = inner.ns_status_item() {
+                let pointer = &*item as *const _ as *mut std::ffi::c_void;
+                unsafe { owc_use_monospaced_digit_status_title(pointer) }
+            }
+        });
     }
 }
 
@@ -1177,7 +1188,11 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(target_os = "macos")]
     let builder = builder.icon_as_template(false);
 
-    builder.build(app)?;
+    let tray = builder.build(app)?;
+    #[cfg(target_os = "macos")]
+    native_mini::use_monospaced_digit_status_title(&tray);
+    #[cfg(not(target_os = "macos"))]
+    let _ = tray;
 
     Ok(())
 }
