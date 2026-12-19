@@ -31,10 +31,34 @@ export const trackedEvents = [
   "calculator_app_open",
   /** 在表单里自己点了开始倒计时。 */
   "countdown_start",
+  /**
+   * 重新打开页面时接着跑上次延长的加班倒计时（URL 不带班次）。
+   *
+   * 倒计时的每个起点都各有一个事件：countdown_start、preset_start、
+   * calculator_start、share_land、share_reply_land 和它。六者之和才是
+   * countdown_complete 的分母——只拿 countdown_start 去除会把完成率算偏。
+   */
+  "countdown_restore",
   /** 倒计时自然走到下班时间。 */
   "countdown_complete",
   /** 用户真正执行了一次分享、复制或图片下载。 */
   "share_action",
+  // share_action 按「分享什么 × 怎么分享」拆开，与它同时计数；
+  // 各项之和等于 share_action。原生分享图片在不支持文件分享时退回下载，记为下载。
+  /** 图片：系统分享面板。 */
+  "share_image_native",
+  /** 图片：复制到剪贴板。 */
+  "share_image_copy",
+  /** 图片：下载保存。 */
+  "share_image_download",
+  /** 图片标签页下点了某个平台（微博、X 等）。 */
+  "share_image_platform",
+  /** 文字：系统分享面板。 */
+  "share_text_native",
+  /** 文字：复制到剪贴板。 */
+  "share_text_copy",
+  /** 文字标签页下点了某个平台。 */
+  "share_text_platform",
   /** Web 首页展示了客户端下载邀请。 */
   "desktop_invite_view",
   /** 从邀请进入客户端下载页。 */

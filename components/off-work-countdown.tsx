@@ -1105,6 +1105,7 @@ export function OffWorkCountdown({
         setShiftOvertimeMultiplier(savedOvertime.payMultiplier ?? null);
         reminderFiredRef.current = isWithinWebReminderLead(getShiftEndAtMs(savedOvertime.shift), Date.now());
         setShowCountdown(true);
+        track("countdown_restore");
       }
       return;
     }

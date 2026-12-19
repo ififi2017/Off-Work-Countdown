@@ -40,6 +40,7 @@ import {
   type ShareFormat,
 } from "@/lib/shareImage";
 import { siteConfig } from "@/config/site";
+import type { TrackedEvent } from "@/lib/analytics-events";
 import { track as trackAggregate } from "@/lib/track";
 
 interface ShareDialogProps {
@@ -82,6 +83,17 @@ type ImageState = {
   blob: Blob | null;
   error: boolean;
 };
+
+type ShareBreakdown = Extract<
+  TrackedEvent,
+  `share_image_${string}` | `share_text_${string}`
+>;
+
+/** 计一次分享：总数 share_action 加上「内容 × 方式」细分，两者之和保持一致。 */
+function trackShare(kind: ShareBreakdown) {
+  trackAggregate("share_action");
+  trackAggregate(kind);
+}
 
 const PLATFORMS: { id: SharePlatform; Icon: typeof SiX; label: string }[] = [
   { id: "x", Icon: SiX, label: "X" },
@@ -234,7 +246,7 @@ export function ShareDialog({
     a.click();
     a.remove();
     track("share", { platform: "download", mood: moodId, type: "image" });
-    trackAggregate("share_action");
+    trackShare("share_image_download");
   };
 
   const handleNativeShareImage = async () => {
@@ -244,7 +256,7 @@ export function ShareDialog({
       try {
         await navigator.share({ files: [file], text: fullText, title: siteName });
         track("share", { platform: "native", mood: moodId, type: "image" });
-        trackAggregate("share_action");
+        trackShare("share_image_native");
       } catch {
         // user cancelled — no-op
       }
@@ -266,7 +278,7 @@ export function ShareDialog({
       ]);
       flash("image");
       track("share", { platform: "copy-image", mood: moodId, type: "image" });
-      trackAggregate("share_action");
+      trackShare("share_image_copy");
     } catch {
       // ignore
     }
@@ -277,7 +289,7 @@ export function ShareDialog({
       await navigator.clipboard.writeText(fullText);
       flash("text");
       track("share", { platform: "copy-text", mood: moodId, type: "text" });
-      trackAggregate("share_action");
+      trackShare("share_text_copy");
     } catch {
       // ignore
     }
@@ -288,7 +300,7 @@ export function ShareDialog({
     try {
       await navigator.share({ text: fullText, title: siteName });
       track("share", { platform: "native", mood: moodId, type: "text" });
-      trackAggregate("share_action");
+      trackShare("share_text_native");
     } catch {
       // cancelled
     }
@@ -304,7 +316,7 @@ export function ShareDialog({
         window.open(url, "_blank", "noopener,noreferrer");
       }
       track("share", { platform: id, mood: moodId, type: tab });
-      trackAggregate("share_action");
+      trackShare(tab === "image" ? "share_image_platform" : "share_text_platform");
     } catch {
       // A blocked system browser should not close or break the share dialog.
     }
