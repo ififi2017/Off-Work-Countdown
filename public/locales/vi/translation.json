@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "Làm thêm {{start}}–{{end}} · tính {{duration}}",
   "overtimeUnpaidNote": "Giờ làm thêm này không được trả lương nên khoản kiếm được hôm nay dừng ở {{amount}}. Tính theo số giờ thực tế đã làm, lương giờ hôm nay là {{rate}}, thấp hơn bình thường {{percent}}%.",
   "overtimeUnpaidShort": "Giờ làm thêm này không được trả lương.",
-  "widgetFillUntilOff": "nữa tan ca · {{percent}}",
+  "widgetFillUntilOff": "đến giờ tan ca · {{percent}}",
   "widgetFillUntilStart": "nữa vào ca · chưa bắt đầu",
   "widgetFillStartsAt": "Vào ca {{time}}",
   "widgetFillLunchPaused": "Đang nghỉ trưa · không tính giờ",

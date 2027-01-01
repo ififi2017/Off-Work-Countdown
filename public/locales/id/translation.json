@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "Lembur {{start}}–{{end}} · dihitung {{duration}}",
   "overtimeUnpaidNote": "Lembur ini tidak dibayar, jadi penghasilan hari ini berhenti di {{amount}}. Berdasarkan jam kerja yang sebenarnya, upah per jam hari ini {{rate}}, {{percent}}% lebih rendah dari biasanya.",
   "overtimeUnpaidShort": "Lembur ini tidak dibayar.",
-  "widgetFillUntilOff": "lagi pulang · {{percent}}",
+  "widgetFillUntilOff": "sampai pulang · {{percent}}",
   "widgetFillUntilStart": "lagi masuk · belum mulai",
   "widgetFillStartsAt": "Masuk {{time}}",
   "widgetFillLunchPaused": "Istirahat · tidak dihitung",
