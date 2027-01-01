@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "残業 {{start}}–{{end}} · {{duration}}を計上",
   "overtimeUnpaidNote": "この残業は無給のため、今日の稼ぎは{{amount}}のままです。実際に働いた時間で計算すると、本日の時給は{{rate}}で、普段より{{percent}}%低くなります。",
   "overtimeUnpaidShort": "この残業は無給です。",
-  "widgetFillUntilOff": "で退勤 · {{percent}}",
+  "widgetFillUntilOff": "退勤まで · {{percent}}",
   "widgetFillUntilStart": "で出勤 · まだ始まっていません",
   "widgetFillStartsAt": "{{time}} 出勤",
   "widgetFillLunchPaused": "休憩中 · カウント停止",

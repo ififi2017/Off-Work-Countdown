@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "Fazla mesai {{start}}–{{end}} · {{duration}} sayılır",
   "overtimeUnpaidNote": "Bu fazla mesai ücretsiz, bu yüzden bugünkü kazancınız {{amount}} üzerinde kalıyor. Gerçekten çalıştığınız saatlere göre bugünün saatlik ücreti {{rate}}; bu, normalden %{{percent}} düşük.",
   "overtimeUnpaidShort": "Bu fazla mesai ücretsiz.",
-  "widgetFillUntilOff": "mesai bitimine · {{percent}}",
+  "widgetFillUntilOff": "çıkışa kadar · {{percent}}",
   "widgetFillUntilStart": "mesai başlangıcına · henüz başlamadı",
   "widgetFillStartsAt": "Giriş {{time}}",
   "widgetFillLunchPaused": "Molada · sayılmıyor",

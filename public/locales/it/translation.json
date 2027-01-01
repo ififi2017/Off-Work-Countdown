@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "Straordinario {{start}}–{{end}} · conteggiate {{duration}}",
   "overtimeUnpaidNote": "Questo straordinario non è pagato, quindi il guadagnato di oggi resta a {{amount}}. Sulle ore realmente lavorate, la tua tariffa oraria di oggi è {{rate}}, il {{percent}}% in meno del solito.",
   "overtimeUnpaidShort": "Questo straordinario non è pagato.",
-  "widgetFillUntilOff": "alla fine · {{percent}}",
+  "widgetFillUntilOff": "fino alla fine · {{percent}}",
   "widgetFillUntilStart": "all’inizio · non ancora iniziato",
   "widgetFillStartsAt": "Inizio {{time}}",
   "widgetFillLunchPaused": "In pausa · non conta",

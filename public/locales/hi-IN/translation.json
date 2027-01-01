@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "ओवरटाइम {{start}}–{{end}} · {{duration}} गिना जाएगा",
   "overtimeUnpaidNote": "यह ओवरटाइम बिना भुगतान का है, इसलिए आज की कमाई {{amount}} पर रुकी है। वास्तव में काम किए गए घंटों के हिसाब से आज की प्रति घंटा दर {{rate}} है, जो सामान्य से {{percent}}% कम है।",
   "overtimeUnpaidShort": "यह ओवरटाइम बिना भुगतान का है।",
-  "widgetFillUntilOff": "में छुट्टी · {{percent}}",
+  "widgetFillUntilOff": "छुट्टी तक · {{percent}}",
   "widgetFillUntilStart": "में काम शुरू · अभी शुरू नहीं हुआ",
   "widgetFillStartsAt": "काम शुरू {{time}}",
   "widgetFillLunchPaused": "ब्रेक पर · गिनती रुकी",

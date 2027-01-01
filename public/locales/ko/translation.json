@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "초과 근무 {{start}}–{{end}} · {{duration}} 반영",
   "overtimeUnpaidNote": "이 초과 근무는 무급이라 오늘 번 돈은 {{amount}}에서 멈춥니다. 실제 근무 시간으로 계산하면 오늘 시급은 {{rate}}로, 평소보다 {{percent}}% 낮습니다.",
   "overtimeUnpaidShort": "이 초과 근무는 무급입니다.",
-  "widgetFillUntilOff": "후 퇴근 · {{percent}}",
+  "widgetFillUntilOff": "퇴근까지 · {{percent}}",
   "widgetFillUntilStart": "후 출근 · 아직 시작 전",
   "widgetFillStartsAt": "{{time}} 출근",
   "widgetFillLunchPaused": "점심시간 · 시간 멈춤",

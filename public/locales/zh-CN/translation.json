@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "加班时段 {{start}}–{{end}} · 计入 {{duration}}",
   "overtimeUnpaidNote": "这段加班不计薪，今天到手停在 {{amount}}。按实际工作时长，今天的时薪是 {{rate}}，比平时低 {{percent}}%。",
   "overtimeUnpaidShort": "这段加班不计薪。",
-  "widgetFillUntilOff": "后下班 · {{percent}}",
+  "widgetFillUntilOff": "下班前 · {{percent}}",
   "widgetFillUntilStart": "后上班 · 还没开始",
   "widgetFillStartsAt": "{{time}} 上班",
   "widgetFillLunchPaused": "午休中 · 不计时",

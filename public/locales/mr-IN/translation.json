@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "ओव्हरटाइम {{start}}–{{end}} · {{duration}} मोजले जाईल",
   "overtimeUnpaidNote": "हा ओव्हरटाइम बिनपगारी आहे, म्हणून आजची कमाई {{amount}} वरच थांबते. प्रत्यक्ष काम केलेल्या तासांनुसार आजचा तासाचा दर {{rate}} आहे, जो नेहमीपेक्षा {{percent}}% कमी आहे.",
   "overtimeUnpaidShort": "हा ओव्हरटाइम बिनपगारी आहे.",
-  "widgetFillUntilOff": "नंतर सुटी · {{percent}}",
+  "widgetFillUntilOff": "सुटीपर्यंत · {{percent}}",
   "widgetFillUntilStart": "नंतर काम सुरू · अजून सुरू नाही",
   "widgetFillStartsAt": "काम सुरू {{time}}",
   "widgetFillLunchPaused": "ब्रेकवर · मोजणी थांबली",

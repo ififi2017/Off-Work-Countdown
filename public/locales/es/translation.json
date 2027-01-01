@@ -536,7 +536,7 @@
   "overtimePeriodSummary": "Horas extra {{start}}–{{end}} · se cuentan {{duration}}",
   "overtimeUnpaidNote": "Estas horas extra no se pagan, así que lo ganado hoy se queda en {{amount}}. Según las horas realmente trabajadas, tu tarifa por hora de hoy es {{rate}}, un {{percent}} % menos de lo habitual.",
   "overtimeUnpaidShort": "Estas horas extra no se pagan.",
-  "widgetFillUntilOff": "para salir · {{percent}}",
+  "widgetFillUntilOff": "hasta la salida · {{percent}}",
   "widgetFillUntilStart": "para entrar · aún no empieza",
   "widgetFillStartsAt": "Entrada {{time}}",
   "widgetFillLunchPaused": "En descanso · no cuenta",
