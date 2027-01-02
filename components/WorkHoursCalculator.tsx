@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Timer } from "lucide-react";
 import { TimeSelector } from "@/components/TimeSelector";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { encodeShift } from "@/lib/share";
 import { officialHomeUrl } from "@/lib/site-urls";
 import { track } from "@/lib/track";
@@ -11,8 +12,10 @@ import {
   MINUTES_PER_DAY,
   calculateFinishTime,
   calculateHoursWorked,
+  calculateWeekHours,
   parseClockTime,
   splitMinutes,
+  type WorkDay,
 } from "@/lib/work-hours";
 
 export interface WorkHoursCalculatorCopy {
@@ -27,6 +30,11 @@ export interface WorkHoursCalculatorCopy {
   breakNone: string;
   breakMinutes: string;
   daysLabel: string;
+  varyDays: string;
+  dayOff: string;
+  weekTotal: string;
+  daysWorked: string;
+  dayAverage: string;
   finishResult: string;
   nextDay: string;
   timeAtWork: string;
@@ -53,6 +61,8 @@ type Mode = "finish" | "hours";
 
 const BREAK_OPTIONS = [0, 15, 30, 45, 60, 90] as const;
 const DAY_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const;
+/** 1970-01-05 是星期一；只用来取本地化的星期名。 */
+const MONDAY_UTC = Date.UTC(1970, 0, 5);
 const EXAMPLE_HOURS = 8;
 const EXAMPLE_STARTS = ["07:00", "08:00", "09:00", "10:00"];
 const EXAMPLE_BREAKS = [0, 30, 60];
@@ -93,14 +103,55 @@ export function WorkHoursCalculator({
   // The initial HTML, visible example and editable values describe the same shift.
   const showExamples = lang === "en" || lang === "de";
   const [mode, setMode] = useState<Mode>(lang === "it" || lang === "id" ? "hours" : "finish");
-  const [start, setStart] = useState(INITIAL_STARTS[lang] ?? "09:00");
+  const [baseStart, setBaseStart] = useState(INITIAL_STARTS[lang] ?? "09:00");
   const [workHours, setWorkHours] = useState(EXAMPLE_HOURS);
   const [workMinutes, setWorkMinutes] = useState(0);
-  const [breakMinutes, setBreakMinutes] = useState(showExamples ? 30 : 60);
-  const [end, setEnd] = useState(() =>
-    calculateFinishTime(start, EXAMPLE_HOURS * 60, breakMinutes)!.end
+  const [baseBreak, setBaseBreak] = useState(showExamples ? 30 : 60);
+  const [baseEnd, setBaseEnd] = useState(() =>
+    calculateFinishTime(baseStart, EXAMPLE_HOURS * 60, baseBreak)!.end
   );
   const [days, setDays] = useState(5);
+  // 每天时刻不同：周一到周日七条，上面的时刻和休息编辑选中的那一天。
+  const [week, setWeek] = useState<WorkDay[] | null>(null);
+  const [selectedDay, setSelectedDay] = useState(0);
+  const activeWeek = mode === "hours" ? week : null;
+  const { start, end, breakMinutes } = activeWeek
+    ? activeWeek[selectedDay]
+    : { start: baseStart, end: baseEnd, breakMinutes: baseBreak };
+
+  // 换一天就换一组输入框，前一天没提交完的草稿不会写进新选的这天。
+  const editorKey = activeWeek ? selectedDay : "base";
+
+  function updateDay(index: number, patch: Partial<WorkDay>) {
+    setWeek((current) =>
+      current && current.map((day, i) => (i === index ? { ...day, ...patch } : day))
+    );
+  }
+  // 改一个休息日的时刻，就是要把这天算进来。
+  const setStart = (value: string) =>
+    activeWeek ? updateDay(selectedDay, { start: value, worked: true }) : setBaseStart(value);
+  const setEnd = (value: string) =>
+    activeWeek ? updateDay(selectedDay, { end: value, worked: true }) : setBaseEnd(value);
+  const setBreakMinutes = (value: number) =>
+    activeWeek ? updateDay(selectedDay, { breakMinutes: value, worked: true }) : setBaseBreak(value);
+
+  function toggleWeek(next: boolean) {
+    if (next) {
+      // 从当前这段班铺满一周，只需要改不一样的那几天。
+      setWeek(
+        Array.from({ length: 7 }, (_, index) => ({
+          worked: index < days, start, end, breakMinutes,
+        }))
+      );
+      setSelectedDay(0);
+      return;
+    }
+    setBaseStart(start);
+    setBaseEnd(end);
+    setBaseBreak(breakMinutes);
+    setDays(Math.max(1, week?.filter((day) => day.worked).length ?? days));
+    setWeek(null);
+  }
 
   // 英文例表和结果从首屏就用 AM/PM。依赖浏览器 Intl 的语言在挂载后才切换，
   // 避免服务端与浏览器 ICU 数据不同导致的水合不一致。「今天还剩多久」同理。
@@ -142,25 +193,35 @@ export function WorkHoursCalculator({
 
   const finish = calculateFinishTime(start, workHours * 60 + workMinutes, breakMinutes);
   const worked = calculateHoursWorked(start, end, breakMinutes);
+  const weekHours = activeWeek && calculateWeekHours(activeWeek);
+  // 只在用户打开「每天不同」之后才渲染，不会影响水合。
+  const dayName = (index: number, weekday: "short" | "long") =>
+    new Intl.DateTimeFormat(lang, { weekday, timeZone: "UTC" }).format(
+      new Date(MONDAY_UTC + index * 86_400_000)
+    );
 
   function changeMode(next: Mode) {
     if (mode === next) return;
     // Keep the current example or edited shift when switching the question.
-    if (next === "hours" && finish) setEnd(finish.end);
+    if (next === "hours" && finish) setBaseEnd(finish.end);
     if (next === "finish" && worked && worked.spanMinutes < MINUTES_PER_DAY) {
       const { hours, minutes } = splitMinutes(worked.paidMinutes);
       setWorkHours(hours);
       setWorkMinutes(minutes);
+    }
+    if (next === "finish") {
+      setBaseStart(start);
+      setBaseBreak(breakMinutes);
     }
     setMode(next);
   }
 
   function applyExample(exampleStart: string, pause: number) {
     setMode("finish");
-    setStart(exampleStart);
+    setBaseStart(exampleStart);
     setWorkHours(EXAMPLE_HOURS);
     setWorkMinutes(0);
-    setBreakMinutes(pause);
+    setBaseBreak(pause);
     track("calculator_example_apply");
     // Wait for the days field to disappear if we were in hours mode.
     requestAnimationFrame(() => {
@@ -179,7 +240,7 @@ export function WorkHoursCalculator({
         : startMinutes === null
           ? null
           : copy.invalidSpan
-      : worked
+      : (activeWeek ? weekHours : worked)
         ? null
         : startMinutes === null || parseClockTime(end) === null
           ? null
@@ -187,7 +248,7 @@ export function WorkHoursCalculator({
 
   // 今天这段班还剩多久：只在当前时刻落在这段班里时显示。
   let remaining: number | null = null;
-  if (now && startMinutes !== null && span !== undefined) {
+  if (now && !activeWeek && startMinutes !== null && span !== undefined) {
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
     for (const offset of [0, -MINUTES_PER_DAY]) {
       const elapsed = nowMinutes - (startMinutes + offset);
@@ -197,7 +258,7 @@ export function WorkHoursCalculator({
 
   // 起止相同在倒计时里不成立（decodeShift 会拒绝），这时不给入口。
   const countdownHref =
-    shiftEnd && shiftEnd !== start
+    !activeWeek && shiftEnd && shiftEnd !== start
       ? `/${lang}?s=${encodeShift({ start, end: shiftEnd })}&from=calculator`
       : null;
 
@@ -245,12 +306,19 @@ export function WorkHoursCalculator({
           ))}
         </div>
 
+        {activeWeek && (
+          <p className="-mb-1 mt-4 text-base font-semibold text-gray-950 dark:text-white sm:mt-6" aria-live="polite">
+            {dayName(selectedDay, "long")}
+          </p>
+        )}
+
         <div className={`mt-4 grid items-end gap-3 sm:mt-6 sm:gap-4 ${
           mode === "hours" ? "min-[360px]:grid-cols-2" : "sm:grid-cols-2"
         }`}>
           {/* 与倒计时首页同一个时刻选择器（可键入 + 滚轮菜单），不用浏览器原生的
               type="time"：各浏览器的原生弹层样式不一，也和首页对不上。 */}
           <TimeSelector
+            key={`start-${editorKey}`}
             id={`${id}-start`}
             label={copy.startLabel}
             value={start}
@@ -301,6 +369,7 @@ export function WorkHoursCalculator({
             </div>
           ) : (
             <TimeSelector
+              key={`end-${editorKey}`}
               id={`${id}-end`}
               label={copy.endLabel}
               value={end}
@@ -327,7 +396,7 @@ export function WorkHoursCalculator({
           </div>
         </fieldset>
 
-        {mode === "hours" && (
+        {mode === "hours" && !activeWeek && (
           <fieldset className="mt-4 min-w-0 sm:mt-5">
             <legend className={labelClass}>{copy.daysLabel}</legend>
             <div role="radiogroup" aria-label={copy.daysLabel} className="grid grid-cols-7 gap-1.5 sm:gap-2">
@@ -345,6 +414,69 @@ export function WorkHoursCalculator({
               ))}
             </div>
           </fieldset>
+        )}
+
+        {mode === "hours" && (
+          <div className="mt-4 flex min-h-9 items-center justify-between gap-4 sm:mt-5">
+            <Label htmlFor={`${id}-vary`} className="leading-5 dark:text-gray-200">
+              {copy.varyDays}
+            </Label>
+            <Switch id={`${id}-vary`} checked={week !== null} onCheckedChange={toggleWeek} dir="ltr" className="rtl:-scale-x-100" />
+          </div>
+        )}
+
+        {activeWeek && (
+          <ul className="mt-2 space-y-0.5">
+            {activeWeek.map((day, index) => {
+              const hours = calculateHoursWorked(day.start, day.end, day.breakMinutes);
+              const name = dayName(index, "long");
+              return (
+                <li
+                  key={index}
+                  className={`flex items-center rounded-lg transition-colors ${
+                    index === selectedDay
+                      ? "bg-gray-100 dark:bg-white/[0.1]"
+                      : "hover:bg-gray-50 dark:hover:bg-white/[0.04]"
+                  }`}
+                >
+                  <label className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                    <input
+                      type="checkbox"
+                      checked={day.worked}
+                      aria-label={name}
+                      onChange={(event) => {
+                        updateDay(index, { worked: event.target.checked });
+                        if (event.target.checked) setSelectedDay(index);
+                      }}
+                      className="h-4 w-4 accent-gray-950 dark:accent-white"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    aria-current={index === selectedDay || undefined}
+                    onClick={() => setSelectedDay(index)}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg pe-3 text-start text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 sm:gap-3"
+                  >
+                    <span className="w-10 shrink-0 font-medium text-gray-900 dark:text-gray-100 sm:w-12">
+                      {dayName(index, "short")}
+                    </span>
+                    {day.worked ? (
+                      <>
+                        <span className="min-w-0 flex-1 whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400 sm:text-sm">
+                          {formatTime(day.start)} – {formatTime(day.end)}
+                        </span>
+                        <span className="shrink-0 font-semibold tabular-nums text-gray-900 dark:text-gray-100">
+                          {hours ? formatDuration(hours.paidMinutes) : "—"}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-gray-400 dark:text-gray-500">{copy.dayOff}</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
         <div
@@ -373,6 +505,35 @@ export function WorkHoursCalculator({
               <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-400">
                 {fill(copy.timeAtWork, { duration: formatDuration(finish.spanMinutes) })}
               </p>
+            </div>
+          ) : weekHours ? (
+            <div>
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{copy.weekTotal}</p>
+              <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-5xl">
+                {formatDuration(weekHours.paidMinutes)}
+              </p>
+              <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
+                {(
+                  [
+                    [copy.daysWorked, String(weekHours.daysWorked)],
+                    [
+                      copy.breakTaken,
+                      weekHours.breakMinutes > 0 ? formatDuration(weekHours.breakMinutes) : copy.breakNone,
+                    ],
+                    [
+                      copy.dayAverage,
+                      weekHours.daysWorked > 0
+                        ? formatDuration(weekHours.paidMinutes / weekHours.daysWorked)
+                        : "—",
+                    ],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-xs text-gray-500 dark:text-gray-400">{label}</dt>
+                    <dd className="mt-0.5 font-semibold tabular-nums text-gray-900 dark:text-gray-100">{value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           ) : mode === "hours" && worked ? (
             <div>
@@ -413,7 +574,7 @@ export function WorkHoursCalculator({
             <p className="text-5xl font-semibold text-gray-300 dark:text-gray-600">—</p>
           )}
 
-          {startMinutes !== null && span !== undefined && !error && (
+          {!activeWeek && startMinutes !== null && span !== undefined && !error && (
             <div className="mt-6" aria-hidden="true">
               <div className="relative h-2 rounded-full bg-gray-100 dark:bg-white/[0.08]">
                 {timelineSegments(startMinutes, span).map(([from, to]) => (

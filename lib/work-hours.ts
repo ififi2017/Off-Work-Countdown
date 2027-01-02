@@ -66,6 +66,41 @@ export function calculateHoursWorked(
   };
 }
 
+export interface WorkDay {
+  /** 这一天上不上班；false 时不计入合计。 */
+  worked: boolean;
+  start: string;
+  end: string;
+  breakMinutes: number;
+}
+
+export interface WeekHours {
+  /** 每天的结果，顺序同输入；休息日和算不出来的日子为 null。 */
+  days: Array<HoursWorked | null>;
+  daysWorked: number;
+  paidMinutes: number;
+  breakMinutes: number;
+}
+
+/**
+ * 每天时刻不同的一周 → 每天和整周的工时。每天都走 calculateHoursWorked，
+ * 这里只做加总。有上班日算不出来（休息不短于整段班）时整周返回 null，
+ * 不给出漏算一天的合计。
+ */
+export function calculateWeekHours(week: readonly WorkDay[]): WeekHours | null {
+  const days = week.map((day) =>
+    day.worked ? calculateHoursWorked(day.start, day.end, day.breakMinutes) : null
+  );
+  if (week.some((day, index) => day.worked && !days[index])) return null;
+  const counted = days.filter((day): day is HoursWorked => day !== null);
+  return {
+    days,
+    daysWorked: counted.length,
+    paidMinutes: counted.reduce((sum, day) => sum + day.paidMinutes, 0),
+    breakMinutes: counted.reduce((sum, day) => sum + day.breakMinutes, 0),
+  };
+}
+
 export interface FinishTime {
   /** 下班时刻 "HH:MM"。 */
   end: string;

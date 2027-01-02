@@ -1,6 +1,6 @@
 {
-  "metaTitle": "Kalkulator Jam Kerja Harian dan Mingguan — DoneAt",
-  "metaDescription": "Hitung jam kerja dari jam masuk dan pulang setelah dikurangi waktu istirahat. Lihat total per hari dan per minggu, termasuk untuk sif malam.",
+  "metaTitle": "Hitung Jam Kerja: Kalkulator Jam Kerja Harian & Mingguan — DoneAt",
+  "metaDescription": "Hitung jam kerja dari jam masuk dan pulang setelah dikurangi waktu istirahat. Lihat total per hari dan per minggu, juga kalau jamnya berbeda tiap hari atau sif malam.",
   "heading": "Kalkulator jam kerja",
   "intro": "Masuk jam 8 pagi, pulang jam 5 sore, berapa jam kerja? Setelah dikurangi 1 jam istirahat, hasilnya 8 jam sehari atau 40 jam dalam 5 hari.",
   "backToApp": "Hitung mundur",
@@ -15,6 +15,11 @@
   "breakNone": "Tidak ada",
   "breakMinutes": "{{minutes}} mnt",
   "daysLabel": "Hari per minggu",
+  "varyDays": "Jam berbeda tiap hari",
+  "dayOff": "Libur",
+  "weekTotal": "Total seminggu",
+  "daysWorked": "Hari kerja",
+  "dayAverage": "Rata-rata per hari",
   "finishResult": "Kamu pulang jam",
   "nextDay": "besoknya",
   "timeAtWork": "{{duration}} dari masuk sampai pulang, termasuk istirahat",
@@ -38,7 +43,7 @@
   "howHeading": "Cara menghitung jam kerja setelah dikurangi istirahat",
   "howBody": [
     "Kurangi selisih jam masuk dan jam pulang dengan waktu istirahat yang tidak dibayar. Kalau jam pulang lebih awal dari jam masuk, kalkulator menganggap sif berakhir keesokan harinya.",
-    "Total mingguan menggunakan jam kerja yang sama setiap hari. Kalau kamu sudah tahu berapa lama harus bekerja, pilih “Jam berapa pulang?” untuk menghitung waktu pulang."
+    "Total mingguan menggunakan jam kerja yang sama setiap hari. Kalau jamnya berbeda, nyalakan “Jam berbeda tiap hari” dan isi setiap harinya. Kalau kamu sudah tahu berapa lama harus bekerja, pilih “Jam berapa pulang?” untuk menghitung waktu pulang."
   ],
   "presetsHeading": "Jam kerja umum"
 }
