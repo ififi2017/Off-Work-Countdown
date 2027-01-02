@@ -174,9 +174,10 @@ release gates. No rule, plan or script may depend on locally installed skills.
   every widget key the macOS and native widgets read (`WidgetCopy` reads
   `translation.json` from the widget extension bundle). Do not drop or rename a
   widget key without the matching native change.
-- Long-form pages only support English/Simplified Chinese through
-  `lib/content-locales.ts`; do not create unreviewed 19-locale copies. Chinese
-  UI variants link to Simplified Chinese content; others to English.
+- Long-form pages (FAQ, how-it-works, about, privacy) live on doneat.app in all
+  19 locales; link and redirect to the reader's own language. Only a language
+  tag outside those locales falls back to English or Simplified Chinese through
+  `lib/content-locales.ts`. Do not add copies of these pages here.
 - Desktop starts in the OS locale until a user persists an in-app language.
   OS surfaces always follow system language: Finder/Dock/Launchpad/macOS menu
   app names via localized `CFBundleName`/`CFBundleDisplayName`; tray/application
