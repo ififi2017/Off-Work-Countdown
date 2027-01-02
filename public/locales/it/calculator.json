@@ -1,6 +1,6 @@
 {
-  "metaTitle": "Calcolo ore di lavoro con pausa e totale settimanale — DoneAt",
-  "metaDescription": "Inserisci entrata, uscita e pausa pranzo per calcolare le ore lavorate al giorno e alla settimana. Funziona anche per i turni di notte.",
+  "metaTitle": "Calcolo ore di lavoro: orario giornaliero e totale settimanale — DoneAt",
+  "metaDescription": "Inserisci entrata, uscita e pausa pranzo per calcolare le ore lavorate al giorno e alla settimana, anche con orari diversi ogni giorno o turni di notte.",
   "heading": "Calcolo ore di lavoro",
   "intro": "Dalle 9 alle 18 con un’ora di pausa non retribuita lavori 8 ore al giorno e 40 ore in 5 giorni.",
   "backToApp": "Conto alla rovescia",
@@ -15,6 +15,11 @@
   "breakNone": "Nessuna",
   "breakMinutes": "{{minutes}} min",
   "daysLabel": "Giorni a settimana",
+  "varyDays": "Orari diversi ogni giorno",
+  "dayOff": "Riposo",
+  "weekTotal": "Totale della settimana",
+  "daysWorked": "Giorni lavorati",
+  "dayAverage": "Media al giorno",
   "finishResult": "Stacchi alle",
   "nextDay": "il giorno dopo",
   "timeAtWork": "{{duration}} dall’entrata all’uscita, pausa compresa",
@@ -38,7 +43,7 @@
   "howHeading": "Come calcolare le ore di lavoro settimanali",
   "howBody": [
     "Sottrai la pausa non retribuita dal tempo tra entrata e uscita. Se finisci dopo mezzanotte, il calcolo considera l’uscita del giorno successivo. Per una pausa retribuita scegli «Nessuna».",
-    "Il totale settimanale presuppone lo stesso orario per ogni giorno selezionato. Se invece conosci le ore da lavorare, scegli «A che ora stacco?» per calcolare l’orario di uscita."
+    "Il totale settimanale presuppone lo stesso orario per ogni giorno selezionato. Se cambia, attiva «Orari diversi ogni giorno» e inserisci ogni giornata. Se invece conosci le ore da lavorare, scegli «A che ora stacco?» per calcolare l’orario di uscita."
   ],
   "presetsHeading": "Orari comuni"
 }

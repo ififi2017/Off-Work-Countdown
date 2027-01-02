@@ -37,6 +37,10 @@ describe("work hours landing pages", () => {
     expect(html).toContain(`>${copy.durationH.replace("{{hours}}", "8")}</span>`);
     expect(html).toContain(`>${copy.durationH.replace("{{hours}}", "40")}</dd>`);
     expect(html).toContain(`href="/${lang}?s=${shift}&amp;from=calculator"`);
+    // The per-day week starts off, one switch away from the hours mode.
+    expect(html).toContain(copy.varyDays);
+    expect(html).toMatch(/role="switch" aria-checked="false"/);
+    expect(html).not.toContain(copy.weekTotal);
     expect(html).not.toContain("<table");
   });
 

@@ -1,6 +1,6 @@
 {
   "metaTitle": "What Time Do I Finish Work? Work Hours Calculator — DoneAt",
-  "metaDescription": "Starting work at 7, 8 or 9 AM? Find your finish time with or without an unpaid lunch. Try an 8-hour shift, adjust your hours and count down to clock-out.",
+  "metaDescription": "Starting work at 7, 8 or 9 AM? Find your finish time with or without an unpaid lunch, or add up your hours for the week, even when every day is different.",
   "heading": "What time do I finish work?",
   "intro": "If you start at 7 AM and work 8 hours with a 30-minute unpaid break, you finish at 3:30 PM.",
   "backToApp": "Workday countdown",
@@ -15,6 +15,11 @@
   "breakNone": "None",
   "breakMinutes": "{{minutes}} min",
   "daysLabel": "Days a week",
+  "varyDays": "Different hours each day",
+  "dayOff": "Day off",
+  "weekTotal": "Total for the week",
+  "daysWorked": "Days worked",
+  "dayAverage": "Average a day",
   "finishResult": "You finish at",
   "nextDay": "next day",
   "timeAtWork": "{{duration}} from start to finish, break included",
@@ -38,7 +43,7 @@
   "howHeading": "How to calculate work hours with breaks",
   "howBody": [
     "Add your working hours and any unpaid break to your start time. If you start at 9 AM and work 8 hours, you finish at 5 PM with a paid lunch or 6 PM with an hour of unpaid lunch.",
-    "Already know your finish time? Choose “How many hours?” to subtract unpaid breaks and see your daily and weekly totals. If you finish earlier on the clock than you started, the calculator counts through midnight."
+    "Already know your finish time? Choose “How many hours?” to subtract unpaid breaks and see your daily and weekly totals. If your days differ, turn on “Different hours each day” and set each one. If you finish earlier on the clock than you started, the calculator counts through midnight."
   ],
   "presetsHeading": "Common schedules"
 }
