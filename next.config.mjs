@@ -160,7 +160,7 @@ const nextConfig = {
               destination: '/sitemap.xml',
               permanent: true,
             },
-            // 官网下载页保留界面语言，四个长文页落到 en / zh-CN。
+            // 官网的下载页和四个长文页都有全部界面语言，原语言跳转。
             // 无前缀的路径由 middleware 先补上界面语言，再落到这里。
             ...buildOfficialContentRedirects({
               officialSiteUrl,

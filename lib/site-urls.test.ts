@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { siteConfig } from "@/config/site";
 import { locales } from "@/i18n-config";
-import { presetLocales } from "@/lib/content-locales";
+import { contentSlugs, presetLocales } from "@/lib/content-locales";
 import {
   appStoreCampaignUrl,
   officialDownloadUrlFromWeb,
@@ -34,15 +34,18 @@ describe("site URLs", () => {
     expect(officialPageUrl("unknown", "download")).toBe("https://doneat.app/en/download");
   });
 
-  it("maps long-form content onto the official site's en / zh-CN pages", () => {
-    expect(officialPageUrl("zh-TW", "privacy")).toBe(
-      "https://doneat.app/zh-CN/privacy"
-    );
-    expect(officialPageUrl("ja", "faq")).toBe("https://doneat.app/en/faq");
+  it("keeps every official page in the UI language", () => {
+    for (const lang of locales) {
+      for (const slug of contentSlugs) {
+        expect(officialPageUrl(lang, slug)).toBe(`https://doneat.app/${lang}/${slug}`);
+      }
+    }
+    expect(officialPageUrl("zh-Hant-TW", "privacy")).toBe("https://doneat.app/zh-TW/privacy");
   });
 
-  it("does not invent official URLs for hall languages without long-form pages", () => {
-    expect(officialPageUrl("ko", "how-it-works")).not.toContain("/ko/");
+  it("falls back to a language the official site has", () => {
+    expect(officialPageUrl("unknown", "faq")).toBe("https://doneat.app/en/faq");
+    expect(officialPageUrl("nl", "about")).toBe("https://doneat.app/en/about");
   });
 
   it("points the home x-default at the language-redirecting root, other pages at /en", () => {

@@ -53,7 +53,7 @@ Web App 标题是「功能词 — DoneAt」：用户搜的是「下班倒數計�
 
 ## 下载链接
 
-官网首页和下载页支持所有 19 种界面语言。Web 下载入口用 `officialDownloadUrlFromWeb(lang)`，保留 `?from=web`。结构化数据用不带来源的 `officialPageUrl(lang, "download")`。旧的 `/{lang}/download` 也按原语言 301 到官网。FAQ、原理、关于和隐私等长文仍只提供英文和简体中文。
+官网首页和下载页支持所有 19 种界面语言。Web 下载入口用 `officialDownloadUrlFromWeb(lang)`，保留 `?from=web`。结构化数据用不带来源的 `officialPageUrl(lang, "download")`。旧的 `/{lang}/download` 也按原语言 301 到官网。FAQ、原理、关于和隐私四个长文页同样有 19 种语言，页脚链接和旧 URL 的 301 都保留原语言；不在这 19 种里的语言标签才回退到英文或简体中文。
 
 飞书报表单列从 Web 到达官网下载页的次数（`s:download_from_web`）。这包含预设页、工具、页脚等多个入口，不能除以桌面邀请点击数来估计到达率。两种邀请分别用自身的点击次数除以显示次数。官网外链点击按报表所列渠道统计，和下载页到达次数分开计算。
 

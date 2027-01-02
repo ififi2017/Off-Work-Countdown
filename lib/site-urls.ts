@@ -16,8 +16,9 @@ export function officialHomeUrl(lang: string): string {
 }
 
 export function officialPageUrl(lang: string, slug: ContentSlug): string {
-  const uiLocale = slug === "download" ? getBaseLanguage(lang) : null;
-  const locale = uiLocale && locales.includes(uiLocale as Locale) ? uiLocale : resolveContentLocale(lang);
+  // Every official page exists in all UI locales; unknown tags fall back.
+  const uiLocale = getBaseLanguage(lang);
+  const locale = locales.includes(uiLocale as Locale) ? uiLocale : resolveContentLocale(lang);
   return `${siteConfig.officialSiteUrl}/${locale}/${slug}`;
 }
 

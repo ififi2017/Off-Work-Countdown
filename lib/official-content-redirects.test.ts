@@ -14,7 +14,7 @@ describe("official content redirects", () => {
     expect(CONTENT_SLUGS).toEqual([...contentSlugs]);
   });
 
-  it("sends every UI language to an existing official content locale", () => {
+  it("sends every UI language to the same language on the official site", () => {
     const redirects = buildOfficialContentRedirects();
 
     expect(redirects).toHaveLength(locales.length * contentSlugs.length);
@@ -36,11 +36,11 @@ describe("official content redirects", () => {
       statusCode: 301,
     });
     expect(bySource["/zh-TW/faq"]).toMatchObject({
-      destination: "https://doneat.app/zh-CN/faq",
+      destination: "https://doneat.app/zh-TW/faq",
       statusCode: 301,
     });
     expect(bySource["/ja/how-it-works"]).toMatchObject({
-      destination: "https://doneat.app/en/how-it-works",
+      destination: "https://doneat.app/ja/how-it-works",
       statusCode: 301,
     });
 
